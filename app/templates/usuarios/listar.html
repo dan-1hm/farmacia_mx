@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Usuarios | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Seguridad y personal</p>
+        <h1>Usuarios</h1>
+        <p class="page-subtitle">
+            {% if es_matriz %}
+            Gestión global de usuarios y roles en todas las sucursales.
+            {% else %}
+            Personal asignado a la sucursal {{ g.sucursal_activa.clave if g.sucursal_activa else '' }}.
+            {% endif %}
+        </p>
+    </div>
+    <a href="{{ url_for('auth.usuarios_nuevo') }}" class="btn btn-primary">Nuevo usuario</a>
+</section>
+
+{% if es_matriz and sucursales %}
+<form method="GET" action="{{ url_for('auth.usuarios_listar') }}" class="filter-bar card">
+    <div class="filter-group">
+        <label for="filtro-sucursal-usuarios">Filtrar por sucursal</label>
+        <select id="filtro-sucursal-usuarios" name="sucursal_id">
+            <option value="">Todas las sucursales</option>
+            {% for suc in sucursales %}
+            <option value="{{ suc.id }}" {% if sucursal_filtro_id == suc.id %}selected{% endif %}>
+                {{ suc.clave }} - {{ suc.nombre }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Aplicar filtro</button>
+        {% if sucursal_filtro_id %}
+        <a href="{{ url_for('auth.usuarios_listar') }}" class="btn btn-outline btn-sm">Limpiar</a>
+        {% endif %}
+    </div>
+</form>
+{% endif %}
+
+<section class="card table-card">
+    {% if usuarios %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Usuario</th>
+                    <th>Nombre completo</th>
+                    <th>Rol</th>
+                    <th>Sucursal</th>
+                    <th>Estado</th>
+                    <th>Último acceso</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in usuarios %}
+                {% set puede_editar = es_matriz or (u.rol_clave in roles_operativos) %}
+                <tr>
+                    <td class="mono"><strong>{{ u.username }}</strong></td>
+                    <td>
+                        {{ u.nombre_completo }}
+                        <div class="cell-sub">{{ u.email }}</div>
+                    </td>
+                    <td class="nowrap">
+                        <span class="badge badge-primary">{{ u.rol_nombre }}</span>
+                        {% if u.acceso_todas_sucursales %}
+                        <span class="badge badge-neutral">Global</span>
+                        {% endif %}
+                    </td>
+                    <td class="nowrap">
+                        {% if u.sucursal_clave %}
+                        <span class="badge badge-neutral">{{ u.sucursal_clave }}</span>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td class="nowrap">
+                        {% if u.activo %}
+                        <span class="badge badge-success">Activo</span>
+                        {% else %}
+                        <span class="badge badge-danger">Inactivo</span>
+                        {% endif %}
+                    </td>
+                    <td class="nowrap mono">
+                        {{ u.ultimo_acceso.strftime('%Y-%m-%d %H:%M') if u.ultimo_acceso else '-' }}
+                    </td>
+                    <td class="nowrap">
+                        {% if puede_editar %}
+                        <div class="table-actions">
+                            <a href="{{ url_for('auth.usuarios_editar', usuario_id=u.id) }}" class="btn btn-outline btn-sm">
+                                Editar
+                            </a>
+                            {% if u.id != g.user.id %}
+                            <form method="POST" action="{{ url_for('auth.usuarios_toggle', usuario_id=u.id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline btn-sm">
+                                    {{ 'Desactivar' if u.activo else 'Activar' }}
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <span class="text-muted">Solo lectura</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No hay usuarios registrados para el filtro seleccionado.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

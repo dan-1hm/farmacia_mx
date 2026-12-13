@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Nuevo usuario' if modo == 'nuevo' else 'Editar usuario' }} | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Usuarios</p>
+        <h1>{{ 'Nuevo usuario' if modo == 'nuevo' else 'Editar usuario' }}</h1>
+        <p class="page-subtitle">
+            {% if es_matriz %}
+            Puedes asignar cualquier rol y sucursal de la cadena.
+            {% else %}
+            Como gerente solo puedes asignar roles operativos (Farmacéutico, Cajero, Almacén) en tu sucursal.
+            {% endif %}
+        </p>
+    </div>
+    <a href="{{ url_for('auth.usuarios_listar') }}" class="btn btn-outline">Volver al listado</a>
+</section>
+
+<section class="card form-card">
+    <form method="POST" class="entity-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="nombre_completo">Nombre completo *</label>
+                <input
+                    type="text"
+                    id="nombre_completo"
+                    name="nombre_completo"
+                    maxlength="150"
+                    value="{{ usuario.nombre_completo or '' }}"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="username">Nombre de usuario *</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    maxlength="50"
+                    value="{{ usuario.username or '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="email">Correo electrónico *</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    maxlength="120"
+                    value="{{ usuario.email or '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="cedula_profesional">Cédula profesional (opcional)</label>
+                <input
+                    type="text"
+                    id="cedula_profesional"
+                    name="cedula_profesional"
+                    maxlength="30"
+                    value="{{ usuario.cedula_profesional or '' }}"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="rol_id">Rol *</label>
+                <select id="rol_id" name="rol_id" required>
+                    {% for r in roles %}
+                    <option value="{{ r.id }}" {% if usuario.rol_id|string == r.id|string %}selected{% endif %}>
+                        {{ r.nombre }} ({{ r.clave }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="sucursal_id">Sucursal *</label>
+                {% if es_matriz %}
+                <select id="sucursal_id" name="sucursal_id" required>
+                    {% for s in sucursales %}
+                    <option value="{{ s.id }}" {% if usuario.sucursal_id|string == s.id|string %}selected{% endif %}>
+                        {{ s.clave }} - {{ s.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+                {% else %}
+                <input type="hidden" name="sucursal_id" value="{{ g.sucursal_activa_id }}">
+                <input
+                    type="text"
+                    id="sucursal_id"
+                    value="{{ g.sucursal_activa.clave ~ ' - ' ~ g.sucursal_activa.nombre if g.sucursal_activa else '' }}"
+                    disabled
+                >
+                {% endif %}
+            </div>
+
+            <div class="form-group form-span-2">
+                <label for="password">
+                    {{ 'Contraseña * (mínimo 8 caracteres)' if modo == 'nuevo' else 'Nueva contraseña (dejar vacío para conservar la actual)' }}
+                </label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    autocomplete="new-password"
+                    {% if modo == 'nuevo' %}required{% endif %}
+                >
+            </div>
+
+            {% if es_matriz %}
+            <div class="form-group form-span-2">
+                <label class="checkbox-label">
+                    <input
+                        type="checkbox"
+                        name="acceso_todas_sucursales"
+                        value="1"
+                        {% if usuario.acceso_todas_sucursales %}checked{% endif %}
+                    >
+                    <span>Permitir acceso a todas las sucursales (automático para roles de matriz)</span>
+                </label>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('auth.usuarios_listar') }}" class="btn btn-outline">Cancelar</a>
+            <button type="submit" class="btn btn-primary">
+                {{ 'Crear usuario' if modo == 'nuevo' else 'Guardar cambios' }}
+            </button>
+        </div>
+    </form>
+</section>
+{% endblock %}

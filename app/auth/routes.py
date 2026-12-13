@@ -4,7 +4,7 @@ from werkzeug.security import check_password_hash
 from app.auth import auth_bp
 from app.db import execute, query_all, query_one, transaction
 from app.utils.auditoria import registrar_bitacora
-from app.utils.permisos import login_required, roles_requeridos
+from app.utils.permisos import login_required, roles_requeridos, validar_acceso_sucursal
 
 
 def _es_url_local_segura(url: str | None) -> bool:
@@ -50,7 +50,8 @@ def login():
                 u.acceso_todas_sucursales,
                 u.activo,
                 r.clave AS rol_clave,
-                r.nombre AS rol_nombre
+                r.nombre AS rol_nombre,
+                r.es_rol_matriz
             FROM usuarios u
             INNER JOIN roles r ON r.id = u.rol_id
             WHERE u.username = %s
@@ -88,6 +89,7 @@ def login():
         session.clear()
         session["user_id"] = user["id"]
         session["sucursal_activa_id"] = user["sucursal_id"]
+        session["sucursal_elegida"] = not bool(user["es_rol_matriz"])
 
         with transaction():
             execute(
@@ -107,6 +109,12 @@ def login():
             )
 
         flash(f"Bienvenido, {user['nombre_completo']}.", "success")
+
+        if user["es_rol_matriz"] and not session.get("sucursal_elegida"):
+            if _es_url_local_segura(next_url):
+                return redirect(url_for("sucursales.seleccionar", next=next_url))
+            return redirect(url_for("sucursales.seleccionar"))
+
         if _es_url_local_segura(next_url):
             return redirect(next_url)
         return redirect(url_for("auth.dashboard"))
@@ -162,14 +170,41 @@ def bitacora():
         LEFT JOIN sucursales s ON s.id = b.sucursal_id
     """
 
+    sucursal_filtro_raw = request.args.get("sucursal_id", "").strip()
+    sucursal_filtro_id = None
+
     if g.user["acceso_todas_sucursales"]:
-        registros = query_all(
-            f"{base_select} ORDER BY b.fecha DESC, b.id DESC LIMIT 100"
+        if sucursal_filtro_raw:
+            try:
+                sucursal_filtro_id = int(sucursal_filtro_raw)
+            except ValueError:
+                sucursal_filtro_id = None
+
+        if sucursal_filtro_id is not None:
+            registros = query_all(
+                f"{base_select} WHERE b.sucursal_id = %s ORDER BY b.fecha DESC, b.id DESC LIMIT 100",
+                (sucursal_filtro_id,),
+            )
+        else:
+            registros = query_all(
+                f"{base_select} ORDER BY b.fecha DESC, b.id DESC LIMIT 100"
+            )
+        sucursales = query_all(
+            "SELECT id, clave, nombre FROM sucursales ORDER BY es_matriz DESC, id ASC"
         )
     else:
+        if sucursal_filtro_raw:
+            validar_acceso_sucursal(sucursal_filtro_raw)
+
         registros = query_all(
             f"{base_select} WHERE b.sucursal_id = %s ORDER BY b.fecha DESC, b.id DESC LIMIT 100",
             (g.sucursal_activa_id,),
         )
+        sucursales = []
 
-    return render_template("auth/bitacora.html", registros=registros)
+    return render_template(
+        "auth/bitacora.html",
+        registros=registros,
+        sucursales=sucursales,
+        sucursal_filtro_id=sucursal_filtro_id,
+    )

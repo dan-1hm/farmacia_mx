@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Sucursales | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Catálogo de cadena</p>
+        <h1>Sucursales</h1>
+        <p class="page-subtitle">Administración de sucursales, responsables sanitarios y avisos de funcionamiento.</p>
+    </div>
+    <div class="action-group">
+        <a href="{{ url_for('sucursales.seleccionar') }}" class="btn btn-outline">Cambiar sucursal activa</a>
+        <a href="{{ url_for('sucursales.nueva') }}" class="btn btn-primary">Nueva sucursal</a>
+    </div>
+</section>
+
+<section class="card table-card">
+    {% if sucursales %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Clave</th>
+                    <th>Nombre</th>
+                    <th>Responsable sanitario</th>
+                    <th>Aviso de funcionamiento</th>
+                    <th>Teléfono</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for suc in sucursales %}
+                <tr>
+                    <td class="nowrap">
+                        <strong class="mono">{{ suc.clave }}</strong>
+                        {% if suc.es_matriz %}
+                        <span class="badge badge-primary">Matriz</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ suc.nombre }}</strong>
+                        <div class="cell-sub">{{ suc.direccion }}</div>
+                    </td>
+                    <td>
+                        {{ suc.responsable_sanitario }}
+                        <div class="cell-sub">Cédula: {{ suc.cedula_responsable }}</div>
+                    </td>
+                    <td class="mono nowrap">{{ suc.aviso_funcionamiento }}</td>
+                    <td class="nowrap">{{ suc.telefono }}</td>
+                    <td class="nowrap">
+                        {% if suc.activa %}
+                        <span class="badge badge-success">Activa</span>
+                        {% else %}
+                        <span class="badge badge-danger">Inactiva</span>
+                        {% endif %}
+                    </td>
+                    <td class="nowrap">
+                        <div class="table-actions">
+                            <a href="{{ url_for('sucursales.editar', sucursal_id=suc.id) }}" class="btn btn-outline btn-sm">
+                                Editar
+                            </a>
+                            <form method="POST" action="{{ url_for('sucursales.toggle', sucursal_id=suc.id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline btn-sm">
+                                    {{ 'Desactivar' if suc.activa else 'Activar' }}
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No hay sucursales registradas.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

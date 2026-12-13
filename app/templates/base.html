@@ -15,7 +15,30 @@
                     <span class="brand-mark" aria-hidden="true">+</span>
                     <span class="brand-name">Farmacia Salud MX</span>
                 </a>
-                {% if g.sucursal_activa %}
+
+                {% if (g.user.acceso_todas_sucursales or g.user.es_rol_matriz) and g.sucursales_selector %}
+                <form method="POST" action="{{ url_for('sucursales.seleccionar') }}" class="branch-switcher">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                    <label for="topbar-sucursal-select" class="sr-only">Sucursal activa</label>
+                    <select
+                        id="topbar-sucursal-select"
+                        name="sucursal_id"
+                        class="branch-select"
+                        onchange="this.form.submit()"
+                        aria-label="Seleccionar sucursal activa"
+                    >
+                        {% for suc in g.sucursales_selector %}
+                        <option value="{{ suc.id }}" {% if g.sucursal_activa_id == suc.id %}selected{% endif %}>
+                            {{ suc.clave }} - {{ suc.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <noscript>
+                        <button type="submit" class="btn btn-outline btn-sm">Cambiar</button>
+                    </noscript>
+                </form>
+                {% elif g.sucursal_activa %}
                 <span class="branch-pill" title="{{ g.sucursal_activa.nombre }}">
                     {{ g.sucursal_activa.clave }} &middot; {{ g.sucursal_activa.nombre }}
                 </span>
@@ -27,7 +50,17 @@
                    class="nav-link {% if request.endpoint == 'auth.dashboard' %}active{% endif %}">
                     Inicio
                 </a>
+                {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL'] %}
+                <a href="{{ url_for('sucursales.listar') }}"
+                   class="nav-link {% if request.endpoint and request.endpoint.startswith('sucursales.') and request.endpoint != 'sucursales.seleccionar' %}active{% endif %}">
+                    Sucursales
+                </a>
+                {% endif %}
                 {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
+                <a href="{{ url_for('auth.usuarios_listar') }}"
+                   class="nav-link {% if request.endpoint and request.endpoint.startswith('auth.usuarios_') %}active{% endif %}">
+                    Usuarios
+                </a>
                 <a href="{{ url_for('auth.bitacora') }}"
                    class="nav-link {% if request.endpoint == 'auth.bitacora' %}active{% endif %}">
                     Bitácora

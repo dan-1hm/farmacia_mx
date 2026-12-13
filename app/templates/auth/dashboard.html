@@ -5,12 +5,21 @@
 {% block content %}
 <section class="page-header">
     <div>
-        <p class="eyebrow">Fase 2 &middot; Autenticación y control de acceso</p>
+        <p class="eyebrow">Administración multi-sucursal</p>
         <h1>Panel de sesión</h1>
     </div>
-    {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
-    <a href="{{ url_for('auth.bitacora') }}" class="btn btn-primary">Ver bitácora de auditoría</a>
-    {% endif %}
+    <div class="action-group">
+        {% if g.user.es_rol_matriz or g.user.acceso_todas_sucursales %}
+        <a href="{{ url_for('sucursales.seleccionar') }}" class="btn btn-outline">Cambiar sucursal</a>
+        {% endif %}
+        {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL'] %}
+        <a href="{{ url_for('sucursales.listar') }}" class="btn btn-outline">Sucursales</a>
+        {% endif %}
+        {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
+        <a href="{{ url_for('auth.usuarios_listar') }}" class="btn btn-outline">Usuarios</a>
+        <a href="{{ url_for('auth.bitacora') }}" class="btn btn-primary">Ver bitácora</a>
+        {% endif %}
+    </div>
 </section>
 
 <div class="info-grid">

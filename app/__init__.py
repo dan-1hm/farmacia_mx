@@ -45,6 +45,7 @@ def create_app(config_object=None):
         g.user = None
         g.sucursal_activa_id = None
         g.sucursal_activa = None
+        g.sucursales_selector = []
 
         if request.endpoint == "static":
             return
@@ -83,30 +84,28 @@ def create_app(config_object=None):
 
         g.user = user
 
-        if user["acceso_todas_sucursales"]:
+        if user["acceso_todas_sucursales"] or user["es_rol_matriz"]:
+            g.sucursales_selector = db.query_all(
+                """
+                SELECT id, clave, nombre, es_matriz
+                FROM sucursales
+                WHERE activa = 1
+                ORDER BY es_matriz DESC, id ASC
+                """
+            )
             candidata_id = session.get("sucursal_activa_id") or user["sucursal_id"]
             sucursal = _cargar_sucursal_activa(candidata_id)
             if sucursal is None and user["sucursal_id"] is not None:
                 sucursal = _cargar_sucursal_activa(user["sucursal_id"])
-            if sucursal is None:
-                sucursal = db.query_one(
-                    """
-                    SELECT
-                        id, clave, nombre, direccion, telefono,
-                        responsable_sanitario, cedula_responsable,
-                        aviso_funcionamiento, es_matriz, activa
-                    FROM sucursales
-                    WHERE activa = 1
-                    ORDER BY es_matriz DESC, id ASC
-                    LIMIT 1
-                    """
-                )
+            if sucursal is None and g.sucursales_selector:
+                sucursal = _cargar_sucursal_activa(g.sucursales_selector[0]["id"])
+
             if sucursal is not None:
                 g.sucursal_activa = sucursal
                 g.sucursal_activa_id = sucursal["id"]
                 session["sucursal_activa_id"] = sucursal["id"]
         else:
-            # Para usuarios no globales, la sucursal se fija estrictamente en servidor
+            # Para usuarios de sucursal, la sucursal se fija estrictamente en servidor
             sucursal_fija_id = user["sucursal_id"]
             g.sucursal_activa_id = sucursal_fija_id
             session["sucursal_activa_id"] = sucursal_fija_id
@@ -117,8 +116,10 @@ def create_app(config_object=None):
         return render_template("errors/403.html"), 403
 
     from app.auth import auth_bp
+    from app.sucursales import sucursales_bp
 
     app.register_blueprint(auth_bp)
+    app.register_blueprint(sucursales_bp)
 
     @app.cli.command("seed-passwords")
     def seed_passwords_command():

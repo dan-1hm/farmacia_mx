@@ -9,7 +9,7 @@
         <h1>Bitácora de auditoría</h1>
         <p class="page-subtitle">
             {% if g.user.acceso_todas_sucursales %}
-            Mostrando los últimos {{ registros|length }} eventos de todas las sucursales (máximo 100).
+            Mostrando los últimos {{ registros|length }} eventos (máximo 100).
             {% else %}
             Mostrando los últimos {{ registros|length }} eventos de la sucursal {{ g.sucursal_activa.clave if g.sucursal_activa else '' }} (máximo 100).
             {% endif %}
@@ -17,6 +17,28 @@
     </div>
     <a href="{{ url_for('auth.dashboard') }}" class="btn btn-outline">Volver al inicio</a>
 </section>
+
+{% if g.user.acceso_todas_sucursales and sucursales %}
+<form method="GET" action="{{ url_for('auth.bitacora') }}" class="filter-bar card">
+    <div class="filter-group">
+        <label for="filtro-sucursal">Filtrar por sucursal</label>
+        <select id="filtro-sucursal" name="sucursal_id">
+            <option value="">Todas las sucursales</option>
+            {% for suc in sucursales %}
+            <option value="{{ suc.id }}" {% if sucursal_filtro_id == suc.id %}selected{% endif %}>
+                {{ suc.clave }} - {{ suc.nombre }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Aplicar filtro</button>
+        {% if sucursal_filtro_id %}
+        <a href="{{ url_for('auth.bitacora') }}" class="btn btn-outline btn-sm">Limpiar</a>
+        {% endif %}
+    </div>
+</form>
+{% endif %}
 
 <section class="card table-card">
     {% if registros %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Seleccionar sucursal | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Contexto operativo de matriz</p>
+        <h1>Seleccionar sucursal activa</h1>
+        <p class="page-subtitle">
+            Elige la sucursal en la que deseas operar. El cambio quedará registrado en la bitácora de auditoría.
+        </p>
+    </div>
+    <a href="{{ url_for('auth.dashboard') }}" class="btn btn-outline">Volver al inicio</a>
+</section>
+
+{% if sucursales %}
+<div class="branch-grid">
+    {% for suc in sucursales %}
+    <article class="card branch-card {% if g.sucursal_activa_id == suc.id %}branch-card-active{% endif %}">
+        <div class="branch-card-header">
+            <span class="mono branch-code">{{ suc.clave }}</span>
+            <div class="action-group">
+                {% if suc.es_matriz %}
+                <span class="badge badge-primary">Matriz</span>
+                {% endif %}
+                {% if g.sucursal_activa_id == suc.id %}
+                <span class="badge badge-success">Activa</span>
+                {% endif %}
+            </div>
+        </div>
+        <h2 class="branch-card-title">{{ suc.nombre }}</h2>
+        <p class="branch-card-meta">{{ suc.direccion }}</p>
+        <p class="branch-card-meta">Responsable: {{ suc.responsable_sanitario }}</p>
+        <p class="branch-card-meta">Teléfono: {{ suc.telefono }}</p>
+
+        <form method="POST" action="{{ url_for('sucursales.seleccionar') }}" class="branch-card-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="sucursal_id" value="{{ suc.id }}">
+            {% if next_url %}
+            <input type="hidden" name="next" value="{{ next_url }}">
+            {% endif %}
+            <button type="submit" class="btn {{ 'btn-outline' if g.sucursal_activa_id == suc.id else 'btn-primary' }} btn-block">
+                {{ 'Continuar en esta sucursal' if g.sucursal_activa_id == suc.id else 'Operar en ' ~ suc.clave }}
+            </button>
+        </form>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<section class="card empty-block">
+    <p class="empty-state">No existen sucursales activas disponibles para seleccionar.</p>
+</section>
+{% endif %}
+{% endblock %}

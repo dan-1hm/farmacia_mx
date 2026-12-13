@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Nueva sucursal' if modo == 'nueva' else 'Editar sucursal' }} | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Sucursales</p>
+        <h1>{{ 'Nueva sucursal' if modo == 'nueva' else 'Editar sucursal' }}</h1>
+        <p class="page-subtitle">
+            {% if modo == 'nueva' %}
+            Al registrar una sucursal se inicializan automáticamente sus 6 folios consecutivos.
+            {% else %}
+            Actualiza los datos operativos y sanitarios de la sucursal.
+            {% endif %}
+        </p>
+    </div>
+    <a href="{{ url_for('sucursales.listar') }}" class="btn btn-outline">Volver al listado</a>
+</section>
+
+<section class="card form-card">
+    <form method="POST" class="entity-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="clave">Clave de sucursal *</label>
+                <input
+                    type="text"
+                    id="clave"
+                    name="clave"
+                    maxlength="10"
+                    value="{{ sucursal.clave or '' }}"
+                    placeholder="Ej. SUC04"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="nombre">Nombre comercial *</label>
+                <input
+                    type="text"
+                    id="nombre"
+                    name="nombre"
+                    maxlength="120"
+                    value="{{ sucursal.nombre or '' }}"
+                    placeholder="Ej. Farmacia Salud MX - Poniente"
+                    required
+                >
+            </div>
+
+            <div class="form-group form-span-2">
+                <label for="direccion">Dirección completa *</label>
+                <input
+                    type="text"
+                    id="direccion"
+                    name="direccion"
+                    maxlength="255"
+                    value="{{ sucursal.direccion or '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="telefono">Teléfono *</label>
+                <input
+                    type="text"
+                    id="telefono"
+                    name="telefono"
+                    maxlength="20"
+                    value="{{ sucursal.telefono or '' }}"
+                    placeholder="Ej. 722-210-0004"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="aviso_funcionamiento">Aviso de funcionamiento (COFEPRIS) *</label>
+                <input
+                    type="text"
+                    id="aviso_funcionamiento"
+                    name="aviso_funcionamiento"
+                    maxlength="80"
+                    value="{{ sucursal.aviso_funcionamiento or '' }}"
+                    placeholder="Ej. AF-15-2026-00101"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="responsable_sanitario">Responsable sanitario *</label>
+                <input
+                    type="text"
+                    id="responsable_sanitario"
+                    name="responsable_sanitario"
+                    maxlength="150"
+                    value="{{ sucursal.responsable_sanitario or '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="cedula_responsable">Cédula del responsable *</label>
+                <input
+                    type="text"
+                    id="cedula_responsable"
+                    name="cedula_responsable"
+                    maxlength="30"
+                    value="{{ sucursal.cedula_responsable or '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group form-span-2">
+                <label class="checkbox-label">
+                    <input
+                        type="checkbox"
+                        name="es_matriz"
+                        value="1"
+                        {% if sucursal.es_matriz %}checked{% endif %}
+                    >
+                    <span>Marcar como sucursal matriz</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('sucursales.listar') }}" class="btn btn-outline">Cancelar</a>
+            <button type="submit" class="btn btn-primary">
+                {{ 'Crear sucursal' if modo == 'nueva' else 'Guardar cambios' }}
+            </button>
+        </div>
+    </form>
+</section>
+{% endblock %}
