@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Traspasos entre sucursales | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Logística interna &middot; {{ 'Todas las sucursales' if sucursal_filtro_id == 'todas' else g.sucursal_activa.clave }}</p>
+        <h1>Traspasos entre sucursales</h1>
+        <p class="page-subtitle">Envíos directos, solicitudes de abastecimiento y control sanitario de transferencias.</p>
+    </div>
+    <div class="action-group">
+        <a href="{{ url_for('traspasos.nuevo', modo='solicitud') }}" class="btn btn-outline">Solicitar abastecimiento</a>
+        <a href="{{ url_for('traspasos.nuevo', modo='envio') }}" class="btn btn-primary">Nuevo envío directo</a>
+    </div>
+</section>
+
+<div class="action-group section-bottom-spacer">
+    <a href="{{ url_for('traspasos.listar', vista='todos') }}" class="btn btn-sm {{ 'btn-primary' if vista == 'todos' else 'btn-outline' }}">Todos</a>
+    <a href="{{ url_for('traspasos.listar', vista='entrantes') }}" class="btn btn-sm {{ 'btn-primary' if vista == 'entrantes' else 'btn-outline' }}">Entrantes</a>
+    <a href="{{ url_for('traspasos.listar', vista='salientes') }}" class="btn btn-sm {{ 'btn-primary' if vista == 'salientes' else 'btn-outline' }}">Salientes</a>
+    <a href="{{ url_for('traspasos.listar', vista='solicitudes') }}" class="btn btn-sm {{ 'btn-primary' if vista == 'solicitudes' else 'btn-outline' }}">Solicitudes pendientes</a>
+    <a href="{{ url_for('traspasos.listar', vista='con_diferencia') }}" class="btn btn-sm {{ 'btn-primary' if vista == 'con_diferencia' else 'btn-outline' }}">Con diferencia</a>
+</div>
+
+<form method="GET" action="{{ url_for('traspasos.listar') }}" class="filter-bar card">
+    <input type="hidden" name="vista" value="{{ vista }}">
+    {% if es_matriz and sucursales %}
+    <div class="filter-group">
+        <label for="tr-suc">Sucursal</label>
+        <select id="tr-suc" name="sucursal_id">
+            <option value="todas" {% if sucursal_filtro_id == 'todas' %}selected{% endif %}>Todas las sucursales</option>
+            {% for s in sucursales %}
+            <option value="{{ s.id }}" {% if sucursal_filtro_id == s.id %}selected{% endif %}>{{ s.clave }} - {{ s.nombre }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+    <div class="filter-group">
+        <label for="tr-est">Estado</label>
+        <select id="tr-est" name="estado">
+            <option value="">Todos</option>
+            {% for est in ['SOLICITADO', 'APROBADO', 'EN_TRANSITO', 'RECIBIDO', 'CON_DIFERENCIA', 'CANCELADO'] %}
+            <option value="{{ est }}" {% if estado == est %}selected{% endif %}>{{ est }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+        <a href="{{ url_for('traspasos.listar') }}" class="btn btn-outline btn-sm">Limpiar</a>
+    </div>
+</form>
+
+<section class="card table-card">
+    {% if traspasos %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Folio</th>
+                    <th>Ruta</th>
+                    <th>Tipo</th>
+                    <th>Controlados</th>
+                    <th class="num">Partidas</th>
+                    <th>Estado</th>
+                    <th>Fecha</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in traspasos %}
+                <tr>
+                    <td class="mono nowrap">
+                        <a href="{{ url_for('traspasos.detalle', traspaso_id=t.id) }}"><strong>{{ t.folio }}</strong></a>
+                        <div class="cell-sub">{{ t.creador_username }}</div>
+                    </td>
+                    <td class="nowrap">
+                        <span class="badge badge-neutral">{{ t.origen_clave }}</span>
+                        &rarr;
+                        <span class="badge badge-primary">{{ t.destino_clave }}</span>
+                    </td>
+                    <td class="nowrap">{{ 'Solicitud' if t.es_solicitud else 'Envío directo' }}</td>
+                    <td class="nowrap">
+                        {% if t.contiene_controlados %}
+                        <span class="badge badge-danger">CONTROLADO</span>
+                        {% else %}
+                        <span class="text-muted">No</span>
+                        {% endif %}
+                    </td>
+                    <td class="num mono">{{ t.total_partidas }}</td>
+                    <td class="nowrap">
+                        {% if t.estado == 'RECIBIDO' %}
+                        <span class="badge badge-success">RECIBIDO</span>
+                        {% elif t.estado in ['CON_DIFERENCIA', 'CANCELADO'] %}
+                        <span class="badge badge-danger">{{ t.estado }}</span>
+                        {% elif t.estado == 'EN_TRANSITO' %}
+                        <span class="badge badge-warning">EN_TRANSITO</span>
+                        {% else %}
+                        <span class="badge badge-primary">{{ t.estado }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="mono nowrap">{{ t.fecha_solicitud.strftime('%Y-%m-%d %H:%M') if t.fecha_solicitud else '-' }}</td>
+                    <td class="nowrap">
+                        <a href="{{ url_for('traspasos.detalle', traspaso_id=t.id) }}" class="btn btn-outline btn-sm">Ver detalle</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No hay traspasos registrados para el filtro seleccionado.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

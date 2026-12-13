@@ -80,6 +80,12 @@
                     Compras
                 </a>
                 {% endif %}
+                {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE', 'FARMACEUTICO', 'ALMACEN'] %}
+                <a href="{{ url_for('traspasos.listar') }}"
+                   class="nav-link {% if request.endpoint and request.endpoint.startswith('traspasos.') %}active{% endif %}">
+                    Traspasos
+                </a>
+                {% endif %}
                 {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL'] %}
                 <a href="{{ url_for('sucursales.listar') }}"
                    class="nav-link {% if request.endpoint and request.endpoint.startswith('sucursales.') and request.endpoint != 'sucursales.seleccionar' %}active{% endif %}">

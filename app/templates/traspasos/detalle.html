@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}Traspaso {{ traspaso.folio }} | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">
+            {{ traspaso.origen_clave }} &rarr; {{ traspaso.destino_clave }}
+            &middot; {{ 'Solicitud' if traspaso.es_solicitud else 'Envío directo' }}
+        </p>
+        <h1 class="mono">{{ traspaso.folio }}</h1>
+        <p class="page-subtitle">
+            Estado actual: <strong>{{ traspaso.estado }}</strong>
+            {% if traspaso.contiene_controlados %}
+            &middot; <span class="badge badge-danger">CONTIENE MEDICAMENTOS CONTROLADOS</span>
+            {% endif %}
+        </p>
+    </div>
+    <a href="{{ url_for('traspasos.listar') }}" class="btn btn-outline">Volver a traspasos</a>
+</section>
+
+<div class="info-grid section-bottom-spacer">
+    <article class="card">
+        <h2 class="card-title">Línea de tiempo y trazabilidad</h2>
+        <dl class="detail-list">
+            <div class="detail-row">
+                <dt>Sucursal origen</dt>
+                <dd><strong class="mono">{{ traspaso.origen_clave }}</strong> &middot; {{ traspaso.origen_nombre }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Sucursal destino</dt>
+                <dd><strong class="mono">{{ traspaso.destino_clave }}</strong> &middot; {{ traspaso.destino_nombre }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Creado por</dt>
+                <dd>{{ traspaso.creador_nombre }} ({{ traspaso.fecha_solicitud.strftime('%Y-%m-%d %H:%M') if traspaso.fecha_solicitud else '-' }})</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Aprobado por</dt>
+                <dd>{{ traspaso.aprobador_nombre or 'Pendiente' }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Enviado por</dt>
+                <dd>
+                    {% if traspaso.enviador_nombre %}
+                    {{ traspaso.enviador_nombre }} ({{ traspaso.fecha_envio.strftime('%Y-%m-%d %H:%M') if traspaso.fecha_envio else '-' }})
+                    {% else %}
+                    Pendiente
+                    {% endif %}
+                </dd>
+            </div>
+            <div class="detail-row">
+                <dt>Recibido por</dt>
+                <dd>
+                    {% if traspaso.recibidor_nombre %}
+                    {{ traspaso.recibidor_nombre }} ({{ traspaso.fecha_recepcion.strftime('%Y-%m-%d %H:%M') if traspaso.fecha_recepcion else '-' }})
+                    {% else %}
+                    Pendiente
+                    {% endif %}
+                </dd>
+            </div>
+            {% if traspaso.observaciones %}
+            <div class="detail-row">
+                <dt>Observaciones</dt>
+                <dd>{{ traspaso.observaciones }}</dd>
+            </div>
+            {% endif %}
+        </dl>
+    </article>
+
+    <article class="card">
+        <h2 class="card-title">Control sanitario y acciones</h2>
+        {% if traspaso.contiene_controlados %}
+        <dl class="detail-list section-bottom-spacer">
+            <div class="detail-row">
+                <dt>Farmacéutico origen ({{ traspaso.origen_clave }})</dt>
+                <dd>
+                    {% if traspaso.farm_origen_nombre %}
+                    <span class="badge badge-success">Autorizado</span> {{ traspaso.farm_origen_nombre }}
+                    {% else %}
+                    <span class="badge badge-danger">Pendiente</span>
+                    {% endif %}
+                </dd>
+            </div>
+            <div class="detail-row">
+                <dt>Farmacéutico destino ({{ traspaso.destino_clave }})</dt>
+                <dd>
+                    {% if traspaso.farm_destino_nombre %}
+                    <span class="badge badge-success">Autorizado</span> {{ traspaso.farm_destino_nombre }}
+                    {% else %}
+                    <span class="badge badge-danger">Pendiente</span>
+                    {% endif %}
+                </dd>
+            </div>
+        </dl>
+        {% endif %}
+
+        <div class="action-group">
+            {% if traspaso.estado == 'SOLICITADO' and en_origen %}
+            <form method="POST" action="{{ url_for('traspasos.aprobar', traspaso_id=traspaso.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-primary">Aprobar solicitud</button>
+            </form>
+            {% endif %}
+
+            {% if puede_autorizar_origen %}
+            <form method="POST" action="{{ url_for('traspasos.autorizar_controlado_route', traspaso_id=traspaso.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="lado" value="origen">
+                <button type="submit" class="btn btn-primary">Autorizar salida (Farmacéutico origen)</button>
+            </form>
+            {% endif %}
+
+            {% if puede_autorizar_destino %}
+            <form method="POST" action="{{ url_for('traspasos.autorizar_controlado_route', traspaso_id=traspaso.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="lado" value="destino">
+                <button type="submit" class="btn btn-primary">Autorizar recepción (Farmacéutico destino)</button>
+            </form>
+            {% endif %}
+
+            {% if traspaso.estado in ['SOLICITADO', 'APROBADO'] and (en_origen or en_destino or es_matriz) %}
+            <form method="POST" action="{{ url_for('traspasos.cancelar', traspaso_id=traspaso.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline">Cancelar traspaso</button>
+            </form>
+            {% endif %}
+        </div>
+    </article>
+</div>
+
+{% if traspaso.estado == 'APROBADO' and en_origen %}
+<form method="POST" action="{{ url_for('traspasos.enviar', traspaso_id=traspaso.id) }}" class="card table-card section-bottom-spacer">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="table-card-header">
+        <h2>Despachar partidas desde {{ traspaso.origen_clave }}</h2>
+        <button type="submit" class="btn btn-primary btn-sm">Confirmar envío (EN_TRANSITO)</button>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th class="num">Solicitada</th>
+                    <th>Lote vigente a despachar *</th>
+                    <th class="num">Cantidad a enviar *</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in detalles %}
+                <tr>
+                    <td>
+                        <strong>{{ d.nombre_comercial }}</strong>
+                        {% if d.control_sanitario.startswith('CONTROLADO') %}
+                        <span class="badge badge-danger">{{ d.control_sanitario }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="num mono">{{ d.cantidad_solicitada }}</td>
+                    <td>
+                        <select name="lote_origen_{{ d.id }}" class="table-input" required>
+                            {% for l in lotes_por_producto.get(d.producto_id, []) %}
+                            <option value="{{ l.id }}" {% if d.lote_origen_id == l.id %}selected{% endif %}>
+                                {{ l.numero_lote }} | Cad. {{ l.fecha_caducidad }} | Disp: {{ l.cantidad_actual }} | ${{ "%.2f"|format(l.costo_unitario) }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td class="num">
+                        <input
+                            type="number"
+                            name="cantidad_enviada_{{ d.id }}"
+                            min="1"
+                            value="{{ d.cantidad_solicitada }}"
+                            class="table-input table-input-num"
+                            required
+                        >
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</form>
+{% endif %}
+
+{% if traspaso.estado == 'EN_TRANSITO' and en_destino %}
+<form method="POST" action="{{ url_for('traspasos.recibir', traspaso_id=traspaso.id) }}" class="card table-card section-bottom-spacer">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="table-card-header">
+        <h2>Confirmar recepción en {{ traspaso.destino_clave }}</h2>
+        <button type="submit" class="btn btn-primary btn-sm">Confirmar recepción</button>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Lote / Caducidad</th>
+                    <th class="num">Enviada</th>
+                    <th>Cantidad recibida *</th>
+                    <th>Motivo de diferencia (si difiere)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in detalles %}
+                <tr>
+                    <td>
+                        <strong>{{ d.nombre_comercial }}</strong>
+                        {% if d.control_sanitario.startswith('CONTROLADO') %}
+                        <span class="badge badge-danger">{{ d.control_sanitario }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="mono">
+                        {{ d.lote_origen_numero or '-' }}
+                        <div class="cell-sub">Cad. {{ d.fecha_caducidad or '-' }}</div>
+                    </td>
+                    <td class="num mono"><strong>{{ d.cantidad_enviada }}</strong></td>
+                    <td>
+                        <input
+                            type="number"
+                            name="cantidad_recibida_{{ d.id }}"
+                            min="0"
+                            value="{{ d.cantidad_enviada }}"
+                            class="table-input table-input-num"
+                            required
+                        >
+                    </td>
+                    <td>
+                        <input
+                            type="text"
+                            name="motivo_diferencia_{{ d.id }}"
+                            maxlength="255"
+                            placeholder="Obligatorio si difiere"
+                            class="table-input"
+                        >
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</form>
+{% endif %}
+
+<section class="card table-card">
+    <div class="table-card-header">
+        <h2>Detalle de partidas</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Lote origen / destino</th>
+                    <th>Caducidad</th>
+                    <th class="num">Costo unit.</th>
+                    <th class="num">Solicitada</th>
+                    <th class="num">Enviada</th>
+                    <th class="num">Recibida</th>
+                    <th>Diferencia</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in detalles %}
+                <tr>
+                    <td>
+                        <strong>{{ d.nombre_comercial }}</strong>
+                        <div class="cell-sub mono">{{ d.codigo_barras }}</div>
+                    </td>
+                    <td class="mono nowrap">
+                        {{ d.lote_origen_numero or '-' }}
+                        {% if d.lote_destino_numero %}
+                        &rarr; {{ d.lote_destino_numero }}
+                        {% endif %}
+                    </td>
+                    <td class="mono nowrap">{{ d.fecha_caducidad or '-' }}</td>
+                    <td class="num mono nowrap">{{ '$%.2f'|format(d.costo_unitario) if d.costo_unitario is not none else '-' }}</td>
+                    <td class="num mono">{{ d.cantidad_solicitada }}</td>
+                    <td class="num mono">{{ d.cantidad_enviada }}</td>
+                    <td class="num mono">{{ d.cantidad_recibida }}</td>
+                    <td>{{ d.motivo_diferencia or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

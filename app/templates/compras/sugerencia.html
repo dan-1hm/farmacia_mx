@@ -80,9 +80,16 @@
                         {% endif %}
                     </td>
                     <td class="nowrap">
-                        <a href="{{ url_for('compras.ordenes_nueva', producto_id=item.producto_id, cantidad=item.cantidad_sugerida) }}" class="btn btn-outline btn-sm">
-                            Pedir en OC
-                        </a>
+                        <div class="table-actions">
+                            {% if item.accion_sugerida == 'TRASPASO' and item.sucursales_exceso %}
+                            <a href="{{ url_for('traspasos.nuevo', modo='solicitud', origen_id=item.sucursales_exceso[0].sucursal_id, producto_id=item.producto_id, cantidad=item.cantidad_sugerida) }}" class="btn btn-primary btn-sm">
+                                Solicitar traspaso
+                            </a>
+                            {% endif %}
+                            <a href="{{ url_for('compras.ordenes_nueva', producto_id=item.producto_id, cantidad=item.cantidad_sugerida) }}" class="btn btn-outline btn-sm">
+                                Pedir en OC
+                            </a>
+                        </div>
                     </td>
                 </tr>
                 {% endfor %}

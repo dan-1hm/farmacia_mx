@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Solicitud de abastecimiento' if modo == 'solicitud' else 'Nuevo envío de traspaso' }} | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Traspasos &middot; {{ g.sucursal_activa.clave }}</p>
+        <h1>{{ 'Solicitud de abastecimiento' if modo == 'solicitud' else 'Nuevo envío directo de traspaso' }}</h1>
+        <p class="page-subtitle">
+            {% if modo == 'solicitud' %}
+            Solicita productos desde {{ g.sucursal_activa.nombre }} hacia otra sucursal o matriz.
+            {% else %}
+            Selecciona lotes vigentes de {{ g.sucursal_activa.nombre }} para enviar a otra sucursal.
+            {% endif %}
+        </p>
+    </div>
+    <div class="action-group">
+        {% if modo == 'solicitud' %}
+        <a href="{{ url_for('traspasos.nuevo', modo='envio') }}" class="btn btn-outline">Cambiar a envío directo</a>
+        {% else %}
+        <a href="{{ url_for('traspasos.nuevo', modo='solicitud') }}" class="btn btn-outline">Cambiar a solicitud</a>
+        {% endif %}
+        <a href="{{ url_for('traspasos.listar') }}" class="btn btn-outline">Volver a traspasos</a>
+    </div>
+</section>
+
+<form method="POST" action="{{ url_for('traspasos.nuevo') }}" class="card entity-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="modo" value="{{ modo }}">
+
+    <div class="form-grid">
+        <div class="form-group">
+            <label for="otra_sucursal_id">
+                {{ 'Sucursal a la que se solicita (Origen) *' if modo == 'solicitud' else 'Sucursal destino *' }}
+            </label>
+            <select id="otra_sucursal_id" name="otra_sucursal_id" required>
+                <option value="">Selecciona una sucursal...</option>
+                {% for s in otras_sucursales %}
+                <option value="{{ s.id }}" {% if prefill_origen_id|string == s.id|string %}selected{% endif %}>
+                    {{ s.clave }} - {{ s.nombre }}{% if s.es_matriz %} (Matriz){% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="observaciones">Observaciones</label>
+            <input type="text" id="observaciones" name="observaciones" maxlength="255" placeholder="Ej. Reposición por stock bajo">
+        </div>
+    </div>
+
+    <div class="table-card-header" style="padding-left:0; padding-right:0;">
+        <h2>Partidas</h2>
+        <button type="button" id="tr-add-row" class="btn btn-outline btn-sm">Agregar partida</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>{{ 'Producto solicitado' if modo == 'solicitud' else 'Lote vigente en ' ~ g.sucursal_activa.clave }}</th>
+                    <th class="num">Cantidad</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="tr-partidas-body">
+                <tr class="tr-row">
+                    <td>
+                        {% if modo == 'solicitud' %}
+                        <select name="producto_id" class="table-input" required>
+                            <option value="">Selecciona un producto...</option>
+                            {% for p in productos %}
+                            <option value="{{ p.id }}" {% if prefill_producto_id|string == p.id|string %}selected{% endif %}>
+                                {{ p.nombre_comercial }} ({{ p.concentracion }}) - {{ p.codigo_barras }}{% if p.control_sanitario.startswith('CONTROLADO') %} [CONTROLADO]{% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        {% else %}
+                        <select name="lote_origen_id" class="table-input" required>
+                            <option value="">Selecciona un lote vigente...</option>
+                            {% for l in lotes_vigentes %}
+                            <option value="{{ l.id }}">
+                                {{ l.nombre_comercial }} | Lote {{ l.numero_lote }} | Cad. {{ l.fecha_caducidad }} | Disp: {{ l.cantidad_actual }}{% if l.control_sanitario.startswith('CONTROLADO') %} [CONTROLADO]{% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        {% endif %}
+                    </td>
+                    <td class="num">
+                        <input
+                            type="number"
+                            name="{{ 'cantidad_solicitada' if modo == 'solicitud' else 'cantidad_envio' }}"
+                            min="1"
+                            value="{{ prefill_cantidad }}"
+                            class="table-input table-input-num"
+                            required
+                        >
+                    </td>
+                    <td>
+                        <button type="button" class="btn btn-outline btn-sm tr-del-row">Quitar</button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="form-actions">
+        <a href="{{ url_for('traspasos.listar') }}" class="btn btn-outline">Cancelar</a>
+        <button type="submit" class="btn btn-primary">
+            {{ 'Crear solicitud de traspaso' if modo == 'solicitud' else 'Crear envío de traspaso' }}
+        </button>
+    </div>
+</form>
+
+<script>
+(function () {
+    const tbody = document.getElementById("tr-partidas-body");
+    const addBtn = document.getElementById("tr-add-row");
+
+    function bindDel(row) {
+        row.querySelector(".tr-del-row").addEventListener("click", () => {
+            if (tbody.querySelectorAll(".tr-row").length > 1) {
+                row.remove();
+            }
+        });
+    }
+
+    bindDel(tbody.querySelector(".tr-row"));
+
+    addBtn.addEventListener("click", () => {
+        const clone = tbody.querySelector(".tr-row").cloneNode(true);
+        const sel = clone.querySelector("select");
+        if (sel) sel.value = "";
+        clone.querySelector("input[type='number']").value = "5";
+        tbody.appendChild(clone);
+        bindDel(clone);
+    });
+})();
+</script>
+{% endblock %}
