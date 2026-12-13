@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Panel principal | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Fase 2 &middot; Autenticación y control de acceso</p>
+        <h1>Panel de sesión</h1>
+    </div>
+    {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
+    <a href="{{ url_for('auth.bitacora') }}" class="btn btn-primary">Ver bitácora de auditoría</a>
+    {% endif %}
+</section>
+
+<div class="info-grid">
+    <article class="card">
+        <h2 class="card-title">Usuario autenticado</h2>
+        <dl class="detail-list">
+            <div class="detail-row">
+                <dt>Nombre completo</dt>
+                <dd>{{ g.user.nombre_completo }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Usuario</dt>
+                <dd><code>{{ g.user.username }}</code></dd>
+            </div>
+            <div class="detail-row">
+                <dt>Correo electrónico</dt>
+                <dd>{{ g.user.email }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Rol asignado</dt>
+                <dd>
+                    <span class="badge badge-primary">{{ g.user.rol_nombre }}</span>
+                    <span class="muted-code">{{ g.user.rol_clave }}</span>
+                </dd>
+            </div>
+            <div class="detail-row">
+                <dt>Alcance de sucursales</dt>
+                <dd>
+                    {% if g.user.acceso_todas_sucursales %}
+                    <span class="badge badge-success">Todas las sucursales (Global)</span>
+                    {% else %}
+                    <span class="badge badge-neutral">Sucursal asignada (Fija en servidor)</span>
+                    {% endif %}
+                </dd>
+            </div>
+            {% if g.user.cedula_profesional %}
+            <div class="detail-row">
+                <dt>Cédula profesional</dt>
+                <dd>{{ g.user.cedula_profesional }}</dd>
+            </div>
+            {% endif %}
+            <div class="detail-row">
+                <dt>Último acceso</dt>
+                <dd>{{ g.user.ultimo_acceso.strftime('%d/%m/%Y %H:%M:%S') if g.user.ultimo_acceso else 'Primer acceso' }}</dd>
+            </div>
+        </dl>
+    </article>
+
+    <article class="card">
+        <h2 class="card-title">Sucursal activa</h2>
+        {% if g.sucursal_activa %}
+        <dl class="detail-list">
+            <div class="detail-row">
+                <dt>Clave</dt>
+                <dd>
+                    <code>{{ g.sucursal_activa.clave }}</code>
+                    {% if g.sucursal_activa.es_matriz %}
+                    <span class="badge badge-primary">Matriz</span>
+                    {% endif %}
+                </dd>
+            </div>
+            <div class="detail-row">
+                <dt>Nombre</dt>
+                <dd>{{ g.sucursal_activa.nombre }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Dirección</dt>
+                <dd>{{ g.sucursal_activa.direccion }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Teléfono</dt>
+                <dd>{{ g.sucursal_activa.telefono }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Responsable sanitario</dt>
+                <dd>{{ g.sucursal_activa.responsable_sanitario }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Cédula del responsable</dt>
+                <dd>{{ g.sucursal_activa.cedula_responsable }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Aviso de funcionamiento</dt>
+                <dd><code>{{ g.sucursal_activa.aviso_funcionamiento }}</code></dd>
+            </div>
+        </dl>
+        {% else %}
+        <p class="empty-state">No hay una sucursal activa asignada para esta sesión.</p>
+        {% endif %}
+    </article>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Iniciar sesión | Farmacia Salud MX{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+{% block main_class %}auth-wrapper{% endblock %}
+
+{% block content %}
+<section class="auth-card" aria-labelledby="login-title">
+    <div class="auth-header">
+        <div class="auth-logo" aria-hidden="true">+</div>
+        <h1 id="login-title">Farmacia Salud MX</h1>
+        <p class="auth-subtitle">Sistema de Administración de Cadena de Farmacias</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if next_url %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        {% endif %}
+
+        <div class="form-group">
+            <label for="username">Usuario</label>
+            <input
+                type="text"
+                id="username"
+                name="username"
+                value="{{ username or '' }}"
+                placeholder="Ej. dueno, gerente1, cajero1"
+                autocomplete="username"
+                required
+                autofocus
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="password">Contraseña</label>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Ingresa tu contraseña"
+                autocomplete="current-password"
+                required
+            >
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Iniciar sesión</button>
+    </form>
+
+    <div class="auth-footer">
+        <p>Acceso restringido a personal autorizado. Toda actividad queda registrada en bitácora.</p>
+    </div>
+</section>
+{% endblock %}

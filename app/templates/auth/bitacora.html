@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Bitácora de auditoría | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Seguridad y trazabilidad</p>
+        <h1>Bitácora de auditoría</h1>
+        <p class="page-subtitle">
+            {% if g.user.acceso_todas_sucursales %}
+            Mostrando los últimos {{ registros|length }} eventos de todas las sucursales (máximo 100).
+            {% else %}
+            Mostrando los últimos {{ registros|length }} eventos de la sucursal {{ g.sucursal_activa.clave if g.sucursal_activa else '' }} (máximo 100).
+            {% endif %}
+        </p>
+    </div>
+    <a href="{{ url_for('auth.dashboard') }}" class="btn btn-outline">Volver al inicio</a>
+</section>
+
+<section class="card table-card">
+    {% if registros %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Fecha</th>
+                    <th>Sucursal</th>
+                    <th>Usuario</th>
+                    <th>Módulo</th>
+                    <th>Acción</th>
+                    <th>Entidad</th>
+                    <th>Detalle</th>
+                    <th>IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reg in registros %}
+                <tr>
+                    <td class="mono">{{ reg.id }}</td>
+                    <td class="nowrap">{{ reg.fecha.strftime('%Y-%m-%d %H:%M:%S') if reg.fecha else '-' }}</td>
+                    <td>
+                        {% if reg.sucursal_clave %}
+                        <span class="badge badge-neutral">{{ reg.sucursal_clave }}</span>
+                        {% else %}
+                        <span class="text-muted">Sin sucursal</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if reg.username %}
+                        <strong>{{ reg.username }}</strong>
+                        {% else %}
+                        <span class="text-muted">Anónimo</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="mono">{{ reg.modulo }}</span></td>
+                    <td>
+                        {% if reg.accion == 'LOGIN_EXITOSO' %}
+                        <span class="badge badge-success">{{ reg.accion }}</span>
+                        {% elif reg.accion == 'LOGIN_FALLIDO' %}
+                        <span class="badge badge-danger">{{ reg.accion }}</span>
+                        {% elif reg.accion == 'LOGOUT' %}
+                        <span class="badge badge-neutral">{{ reg.accion }}</span>
+                        {% else %}
+                        <span class="badge badge-primary">{{ reg.accion }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="mono">
+                        {% if reg.entidad %}
+                        {{ reg.entidad }}{% if reg.entidad_id %}#{{ reg.entidad_id }}{% endif %}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td class="detail-cell">{{ reg.detalle or '-' }}</td>
+                    <td class="mono nowrap">{{ reg.ip_origen or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No existen registros de auditoría para el alcance seleccionado.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

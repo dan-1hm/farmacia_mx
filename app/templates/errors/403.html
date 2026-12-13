@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Acceso denegado (403) | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="error-wrapper">
+    <div class="card error-card">
+        <p class="error-code">403</p>
+        <h1>Acceso denegado</h1>
+        <p class="error-message">
+            No cuentas con permisos suficientes para consultar este módulo o realizar esta operación.
+        </p>
+        {% if g.user %}
+        <p class="error-meta">
+            Sesión actual: <strong>{{ g.user.username }}</strong> ({{ g.user.rol_nombre }}).
+        </p>
+        {% endif %}
+        <div class="error-actions">
+            <a href="{{ url_for('auth.dashboard') }}" class="btn btn-primary">Ir al inicio</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
