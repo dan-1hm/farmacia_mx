@@ -16,9 +16,13 @@
         >
             Exportar CSV
         </a>
-        <a href="{{ url_for('recetas.listar') }}" class="btn btn-outline">Ver recetas</a>
     </div>
 </section>
+
+<nav class="tabs" aria-label="Secciones de recetas">
+    <a href="{{ url_for('recetas.listar') }}" class="tab-item">Recetas médicas</a>
+    <a href="{{ url_for('recetas.controlados') }}" class="tab-item active">Libro de controlados</a>
+</nav>
 
 <form method="GET" action="{{ url_for('recetas.controlados') }}" class="filter-bar card">
     {% if es_matriz and sucursales %}

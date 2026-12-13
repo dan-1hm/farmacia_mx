@@ -9,17 +9,24 @@
         <h1>Inventario por lotes</h1>
         <p class="page-subtitle">Existencias detalladas por lote y fecha de caducidad.</p>
     </div>
-    <div class="action-group">
-        <a href="{{ url_for('inventario.alertas') }}" class="btn btn-outline">Alertas</a>
-        {% if puede_ver_movimientos %}
-        <a href="{{ url_for('inventario.movimientos') }}" class="btn btn-outline">Kardex / Mermas</a>
-        {% endif %}
-        {% if puede_operar %}
-        <a href="{{ url_for('inventario.conteo') }}" class="btn btn-outline">Conteo físico</a>
-        <a href="{{ url_for('inventario.entrada') }}" class="btn btn-primary">Entrada de lote</a>
-        {% endif %}
-    </div>
+    {% if puede_operar %}
+    <a href="{{ url_for('inventario.entrada') }}" class="btn btn-primary">
+        <i data-lucide="plus" aria-hidden="true"></i>
+        <span>Entrada de lote</span>
+    </a>
+    {% endif %}
 </section>
+
+<nav class="tabs" aria-label="Vistas de inventario">
+    <a href="{{ url_for('inventario.listar') }}" class="tab-item active">Lotes</a>
+    <a href="{{ url_for('inventario.alertas') }}" class="tab-item">Alertas</a>
+    {% if puede_ver_movimientos %}
+    <a href="{{ url_for('inventario.movimientos') }}" class="tab-item">Kardex y mermas</a>
+    {% endif %}
+    {% if puede_operar %}
+    <a href="{{ url_for('inventario.conteo') }}" class="tab-item">Conteo físico</a>
+    {% endif %}
+</nav>
 
 <form method="GET" action="{{ url_for('inventario.listar') }}" class="filter-bar card">
     <div class="filter-group">
@@ -82,11 +89,14 @@
                     <th class="num">Costo unit.</th>
                     {% endif %}
                     <th>Estado</th>
+                    {% if puede_baja_caducado %}
+                    <th class="col-actions">Acciones</th>
+                    {% endif %}
                 </tr>
             </thead>
             <tbody>
                 {% for l in lotes %}
-                <tr>
+                <tr class="{{ 'row-danger' if l.cantidad_actual > 0 and l.dias_restantes < 0 else '' }}">
                     {% if alcance == 'todas' %}
                     <td class="nowrap"><span class="badge badge-neutral">{{ l.sucursal_clave }}</span></td>
                     {% endif %}
@@ -99,7 +109,7 @@
                     <td class="mono nowrap"><strong>{{ l.numero_lote }}</strong></td>
                     <td class="mono nowrap">{{ l.fecha_caducidad }}</td>
                     <td class="num mono nowrap">{{ l.dias_restantes }}</td>
-                    <td class="num mono nowrap"><strong>{{ l.cantidad_actual }}</strong></td>
+                    <td class="num mono nowrap {{ 'cell-zero' if l.cantidad_actual == 0 else '' }}"><strong>{{ l.cantidad_actual }}</strong></td>
                     {% if not es_cajero %}
                     <td class="num mono nowrap">${{ "%.2f"|format(l.costo_unitario) }}</td>
                     {% endif %}
@@ -113,11 +123,32 @@
                         {% elif l.dias_restantes <= 60 %}
                         <span class="badge badge-warning">60 DÍAS</span>
                         {% elif l.dias_restantes <= 90 %}
-                        <span class="badge badge-primary">90 DÍAS</span>
+                        <span class="badge badge-info">90 DÍAS</span>
                         {% else %}
                         <span class="badge badge-success">VIGENTE</span>
                         {% endif %}
                     </td>
+                    {% if puede_baja_caducado %}
+                    <td class="col-actions nowrap">
+                        {% if l.dias_restantes < 0 and l.cantidad_actual > 0 and l.sucursal_id == g.sucursal_activa_id %}
+                        <div class="table-actions">
+                            <form
+                                method="POST"
+                                action="{{ url_for('inventario.baja_caducado', lote_id=l.id) }}"
+                                class="inline-form"
+                                onsubmit="return confirm('¿Confirmas dar de baja por caducidad el lote {{ l.numero_lote }} ({{ l.cantidad_actual }} uds)?');"
+                            >
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                                <input type="hidden" name="motivo" value="Baja por caducidad">
+                                <button type="submit" class="btn btn-danger btn-sm">Dar de baja caducado</button>
+                            </form>
+                        </div>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    {% endif %}
                 </tr>
                 {% endfor %}
             </tbody>

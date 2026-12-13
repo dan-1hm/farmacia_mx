@@ -11,8 +11,17 @@
             Captura únicamente los lotes que contaste en {{ g.sucursal_activa.nombre }}. Las diferencias generarán ajustes automáticos en Kardex.
         </p>
     </div>
-    <a href="{{ url_for('inventario.listar') }}" class="btn btn-outline">Volver a inventario</a>
+    <div class="action-group">
+        <a href="{{ url_for('inventario.entrada') }}" class="btn btn-primary">Entrada de lote</a>
+    </div>
 </section>
+
+<nav class="tabs" aria-label="Vistas de inventario">
+    <a href="{{ url_for('inventario.listar') }}" class="tab-item">Lotes</a>
+    <a href="{{ url_for('inventario.alertas') }}" class="tab-item">Alertas</a>
+    <a href="{{ url_for('inventario.movimientos') }}" class="tab-item">Kardex y mermas</a>
+    <a href="{{ url_for('inventario.conteo') }}" class="tab-item active">Conteo físico</a>
+</nav>
 
 <form method="GET" action="{{ url_for('inventario.conteo') }}" class="filter-bar card">
     <div class="filter-group">

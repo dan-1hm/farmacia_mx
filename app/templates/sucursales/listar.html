@@ -10,7 +10,6 @@
         <p class="page-subtitle">Administración de sucursales, responsables sanitarios y avisos de funcionamiento.</p>
     </div>
     <div class="action-group">
-        <a href="{{ url_for('sucursales.seleccionar') }}" class="btn btn-outline">Cambiar sucursal activa</a>
         <a href="{{ url_for('sucursales.nueva') }}" class="btn btn-primary">Nueva sucursal</a>
     </div>
 </section>
@@ -27,7 +26,7 @@
                     <th>Aviso de funcionamiento</th>
                     <th>Teléfono</th>
                     <th>Estado</th>
-                    <th>Acciones</th>
+                    <th class="col-actions">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -56,7 +55,7 @@
                         <span class="badge badge-danger">Inactiva</span>
                         {% endif %}
                     </td>
-                    <td class="nowrap">
+                    <td class="col-actions nowrap">
                         <div class="table-actions">
                             <a href="{{ url_for('sucursales.editar', sucursal_id=suc.id) }}" class="btn btn-outline btn-sm">
                                 Editar

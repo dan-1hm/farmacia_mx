@@ -11,12 +11,11 @@
             Precios vigentes, existencias disponibles y ubicación en anaquel para {{ g.sucursal_activa.nombre }}.
         </p>
     </div>
+    {% if puede_admin_catalogo %}
     <div class="action-group">
-        <a href="{{ url_for('inventario.alertas') }}" class="btn btn-outline">Ver alertas</a>
-        {% if puede_admin_catalogo %}
         <a href="{{ url_for('catalogo.nuevo') }}" class="btn btn-primary">Nuevo producto</a>
-        {% endif %}
     </div>
+    {% endif %}
 </section>
 
 <form method="GET" action="{{ url_for('catalogo.listar') }}" class="filter-bar card">
@@ -90,7 +89,7 @@
                     <th class="num">Stock</th>
                     <th class="num">Mín.</th>
                     <th>Anaquel</th>
-                    <th>Acciones</th>
+                    <th class="col-actions">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -146,7 +145,7 @@
                     </td>
                     <td class="num mono">{{ p.stock_minimo }}</td>
                     <td class="mono nowrap">{{ p.ubicacion_anaquel or '-' }}</td>
-                    <td class="nowrap">
+                    <td class="col-actions nowrap">
                         <div class="table-actions">
                             <a href="{{ url_for('catalogo.detalle', producto_id=p.id) }}" class="btn btn-outline btn-sm">
                                 Ficha

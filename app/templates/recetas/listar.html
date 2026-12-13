@@ -10,12 +10,16 @@
         <p class="page-subtitle">Historial de recetas surtidas y retenidas vinculadas a ventas.</p>
     </div>
     <div class="action-group">
-        {% if puede_ver_controlados %}
-        <a href="{{ url_for('recetas.controlados') }}" class="btn btn-primary">Libro de controlados</a>
-        {% endif %}
-        <a href="{{ url_for('pos.index') }}" class="btn btn-outline">Ir al POS</a>
+        <a href="{{ url_for('pos.index') }}" class="btn btn-primary">Ir al POS</a>
     </div>
 </section>
+
+{% if puede_ver_controlados %}
+<nav class="tabs" aria-label="Secciones de recetas">
+    <a href="{{ url_for('recetas.listar') }}" class="tab-item active">Recetas médicas</a>
+    <a href="{{ url_for('recetas.controlados') }}" class="tab-item">Libro de controlados</a>
+</nav>
+{% endif %}
 
 <form method="GET" action="{{ url_for('recetas.listar') }}" class="filter-bar card">
     {% if es_matriz and sucursales %}

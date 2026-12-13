@@ -10,18 +10,18 @@
         <p class="page-subtitle">Envíos directos, solicitudes de abastecimiento y control sanitario de transferencias.</p>
     </div>
     <div class="action-group">
-        <a href="{{ url_for('traspasos.nuevo', modo='solicitud') }}" class="btn btn-outline">Solicitar abastecimiento</a>
         <a href="{{ url_for('traspasos.nuevo', modo='envio') }}" class="btn btn-primary">Nuevo envío directo</a>
     </div>
 </section>
 
-<div class="action-group section-bottom-spacer">
-    <a href="{{ url_for('traspasos.listar', vista='todos') }}" class="btn btn-sm {{ 'btn-primary' if vista == 'todos' else 'btn-outline' }}">Todos</a>
-    <a href="{{ url_for('traspasos.listar', vista='entrantes') }}" class="btn btn-sm {{ 'btn-primary' if vista == 'entrantes' else 'btn-outline' }}">Entrantes</a>
-    <a href="{{ url_for('traspasos.listar', vista='salientes') }}" class="btn btn-sm {{ 'btn-primary' if vista == 'salientes' else 'btn-outline' }}">Salientes</a>
-    <a href="{{ url_for('traspasos.listar', vista='solicitudes') }}" class="btn btn-sm {{ 'btn-primary' if vista == 'solicitudes' else 'btn-outline' }}">Solicitudes pendientes</a>
-    <a href="{{ url_for('traspasos.listar', vista='con_diferencia') }}" class="btn btn-sm {{ 'btn-primary' if vista == 'con_diferencia' else 'btn-outline' }}">Con diferencia</a>
-</div>
+<nav class="tabs" aria-label="Vistas de traspasos">
+    <a href="{{ url_for('traspasos.listar', vista='todos') }}" class="tab-item {{ 'active' if vista == 'todos' else '' }}">Todos</a>
+    <a href="{{ url_for('traspasos.listar', vista='entrantes') }}" class="tab-item {{ 'active' if vista == 'entrantes' else '' }}">Entrantes</a>
+    <a href="{{ url_for('traspasos.listar', vista='salientes') }}" class="tab-item {{ 'active' if vista == 'salientes' else '' }}">Salientes</a>
+    <a href="{{ url_for('traspasos.listar', vista='solicitudes') }}" class="tab-item {{ 'active' if vista == 'solicitudes' else '' }}">Solicitudes pendientes</a>
+    <a href="{{ url_for('traspasos.listar', vista='con_diferencia') }}" class="tab-item {{ 'active' if vista == 'con_diferencia' else '' }}">Con diferencia</a>
+    <a href="{{ url_for('traspasos.nuevo', modo='solicitud') }}" class="tab-item">+ Solicitar abastecimiento</a>
+</nav>
 
 <form method="GET" action="{{ url_for('traspasos.listar') }}" class="filter-bar card">
     <input type="hidden" name="vista" value="{{ vista }}">
@@ -64,7 +64,7 @@
                     <th class="num">Partidas</th>
                     <th>Estado</th>
                     <th>Fecha</th>
-                    <th>Acción</th>
+                    <th class="col-actions">Acción</th>
                 </tr>
             </thead>
             <tbody>
@@ -100,8 +100,10 @@
                         {% endif %}
                     </td>
                     <td class="mono nowrap">{{ t.fecha_solicitud.strftime('%Y-%m-%d %H:%M') if t.fecha_solicitud else '-' }}</td>
-                    <td class="nowrap">
-                        <a href="{{ url_for('traspasos.detalle', traspaso_id=t.id) }}" class="btn btn-outline btn-sm">Ver detalle</a>
+                    <td class="col-actions nowrap">
+                        <div class="table-actions">
+                            <a href="{{ url_for('traspasos.detalle', traspaso_id=t.id) }}" class="btn btn-outline btn-sm">Ver detalle</a>
+                        </div>
                     </td>
                 </tr>
                 {% endfor %}

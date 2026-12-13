@@ -285,3 +285,158 @@ def test_5_conteo_fisico_genera_folio_y_ajuste_y_revierte(app, client):
                 "UPDATE folios_consecutivos SET ultimo_numero = %s WHERE sucursal_id = 1 AND tipo_documento = 'CONTEO'",
                 (folio_orig,),
             )
+
+
+def test_6_baja_directa_lote_caducado(app, client):
+    with app.app_context():
+        lote_cad = query_one(
+            """
+            SELECT id, cantidad_actual, activo
+            FROM lotes
+            WHERE sucursal_id = 1 AND numero_lote = 'L-CADUCADO-01'
+            LIMIT 1
+            """
+        )
+        lote_vigente = query_one(
+            """
+            SELECT id, cantidad_actual
+            FROM lotes
+            WHERE sucursal_id = 1 AND numero_lote = 'LSUC01-001-A'
+            LIMIT 1
+            """
+        )
+        assert lote_cad is not None and lote_cad["cantidad_actual"] == 5
+        assert lote_vigente is not None and lote_vigente["cantidad_actual"] > 0
+
+        lote_cad_id = lote_cad["id"]
+        cant_orig = lote_cad["cantidad_actual"]
+        activo_orig = lote_cad["activo"]
+        cant_vig_orig = lote_vigente["cantidad_actual"]
+
+    try:
+        # 1) Cajero no tiene permiso (403)
+        assert _login(client, "cajero1").status_code == 302
+        resp_alertas_caj = client.get("/inventario/alertas")
+        assert resp_alertas_caj.status_code == 200
+        html_caj = resp_alertas_caj.get_data(as_text=True)
+        assert "Dar de baja caducado" not in html_caj
+        csrf_caj = _extraer_csrf(html_caj)
+        resp_caj_post = client.post(
+            f"/inventario/lotes/{lote_cad_id}/baja-caducado",
+            data={"csrf_token": csrf_caj, "motivo": "Intento cajero"},
+            follow_redirects=False,
+        )
+        assert resp_caj_post.status_code == 403
+
+        # 2) Almacen1 (SUC01) ve el boton en /inventario/alertas
+        client_alm = app.test_client()
+        assert _login(client_alm, "almacen1").status_code == 302
+        resp_alertas = client_alm.get("/inventario/alertas")
+        assert resp_alertas.status_code == 200
+        html_alertas = resp_alertas.get_data(as_text=True)
+        assert "L-CADUCADO-01" in html_alertas
+        assert "Dar de baja caducado" in html_alertas
+        csrf_token = _extraer_csrf(html_alertas)
+
+        # 3) Intentar dar de baja un lote vigente no modifica su stock
+        resp_vig = client_alm.post(
+            f"/inventario/lotes/{lote_vigente['id']}/baja-caducado",
+            data={"csrf_token": csrf_token, "motivo": "Prueba vigente"},
+            follow_redirects=False,
+        )
+        assert resp_vig.status_code == 302
+        with app.app_context():
+            after_vig = query_one(
+                "SELECT cantidad_actual FROM lotes WHERE id = %s",
+                (lote_vigente["id"],),
+            )
+            assert after_vig["cantidad_actual"] == cant_vig_orig
+
+        # 4) Dar de baja el lote caducado L-CADUCADO-01
+        resp_baja = client_alm.post(
+            f"/inventario/lotes/{lote_cad_id}/baja-caducado",
+            data={"csrf_token": csrf_token, "motivo": "Baja por caducidad prueba"},
+            follow_redirects=False,
+        )
+        assert resp_baja.status_code == 302
+
+        with app.app_context():
+            after_cad = query_one(
+                "SELECT cantidad_actual, activo FROM lotes WHERE id = %s",
+                (lote_cad_id,),
+            )
+            assert after_cad["cantidad_actual"] == 0
+            assert after_cad["activo"] == 0
+
+            mov = query_one(
+                """
+                SELECT tipo, cantidad, stock_anterior, stock_nuevo, motivo
+                FROM movimientos_inventario
+                WHERE sucursal_id = 1
+                  AND lote_id = %s
+                  AND tipo = 'SALIDA_CADUCADO'
+                  AND referencia_tipo = 'BAJA_CADUCIDAD'
+                ORDER BY id DESC
+                LIMIT 1
+                """,
+                (lote_cad_id,),
+            )
+            assert mov is not None
+            assert mov["cantidad"] == cant_orig
+            assert mov["stock_anterior"] == cant_orig
+            assert mov["stock_nuevo"] == 0
+            assert mov["motivo"] == "Baja por caducidad prueba"
+
+            en_alerta = query_one(
+                "SELECT lote_id FROM v_alertas_caducidad WHERE lote_id = %s",
+                (lote_cad_id,),
+            )
+            assert en_alerta is None
+
+            bit = query_one(
+                """
+                SELECT accion, modulo, sucursal_id
+                FROM bitacora_auditoria
+                WHERE modulo = 'INVENTARIO'
+                  AND accion = 'BAJA_CADUCADO'
+                  AND entidad = 'lotes'
+                  AND entidad_id = %s
+                ORDER BY id DESC
+                LIMIT 1
+                """,
+                (str(lote_cad_id),),
+            )
+            assert bit is not None
+            assert bit["sucursal_id"] == 1
+
+        # 5) Primera carga muestra mensaje de confirmacion y ya no ofrece boton de baja;
+        # la segunda carga confirma que L-CADUCADO-01 desaparecio por completo de las alertas.
+        resp_alertas_flash = client_alm.get("/inventario/alertas")
+        assert resp_alertas_flash.status_code == 200
+        html_flash = resp_alertas_flash.get_data(as_text=True)
+        assert "dado de baja correctamente" in html_flash
+        assert "Dar de baja caducado" not in html_flash
+
+        resp_alertas_after = client_alm.get("/inventario/alertas")
+        assert resp_alertas_after.status_code == 200
+        assert "L-CADUCADO-01" not in resp_alertas_after.get_data(as_text=True)
+    finally:
+        with app.app_context():
+            execute(
+                """
+                DELETE FROM movimientos_inventario
+                WHERE lote_id = %s AND referencia_tipo = 'BAJA_CADUCIDAD' AND motivo = 'Baja por caducidad prueba'
+                """,
+                (lote_cad_id,),
+            )
+            execute(
+                """
+                DELETE FROM bitacora_auditoria
+                WHERE modulo = 'INVENTARIO' AND accion = 'BAJA_CADUCADO' AND entidad = 'lotes' AND entidad_id = %s
+                """,
+                (str(lote_cad_id),),
+            )
+            execute(
+                "UPDATE lotes SET cantidad_actual = %s, activo = %s WHERE id = %s",
+                (cant_orig, activo_orig, lote_cad_id),
+            )

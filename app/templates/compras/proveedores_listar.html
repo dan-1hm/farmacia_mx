@@ -9,17 +9,21 @@
         <h1>Proveedores</h1>
         <p class="page-subtitle">Catálogo global de proveedores y condiciones de crédito.</p>
     </div>
+    {% if puede_admin %}
     <div class="action-group">
-        <a href="{{ url_for('compras.ordenes_listar') }}" class="btn btn-outline">Órdenes de compra</a>
-        <a href="{{ url_for('compras.sugerencia') }}" class="btn btn-outline">Sugerencia de pedido</a>
-        {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
-        <a href="{{ url_for('compras.cxp_listar') }}" class="btn btn-outline">Cuentas por pagar</a>
-        {% endif %}
-        {% if puede_admin %}
         <a href="{{ url_for('compras.proveedores_nuevo') }}" class="btn btn-primary">Nuevo proveedor</a>
-        {% endif %}
     </div>
+    {% endif %}
 </section>
+
+<nav class="tabs" aria-label="Secciones de compras">
+    <a href="{{ url_for('compras.ordenes_listar') }}" class="tab-item">Órdenes de compra</a>
+    <a href="{{ url_for('compras.sugerencia') }}" class="tab-item">Sugerencia de pedido</a>
+    <a href="{{ url_for('compras.proveedores_listar') }}" class="tab-item active">Proveedores</a>
+    {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
+    <a href="{{ url_for('compras.cxp_listar') }}" class="tab-item">Cuentas por pagar</a>
+    {% endif %}
+</nav>
 
 <section class="card table-card">
     {% if proveedores %}
@@ -34,7 +38,7 @@
                     <th>Condiciones</th>
                     <th>Estado</th>
                     {% if puede_admin %}
-                    <th>Acciones</th>
+                    <th class="col-actions">Acciones</th>
                     {% endif %}
                 </tr>
             </thead>
@@ -58,7 +62,7 @@
                         </span>
                     </td>
                     {% if puede_admin %}
-                    <td class="nowrap">
+                    <td class="col-actions nowrap">
                         <div class="table-actions">
                             <a href="{{ url_for('compras.proveedores_editar', proveedor_id=p.id) }}" class="btn btn-outline btn-sm">Editar</a>
                             <form method="POST" action="{{ url_for('compras.proveedores_toggle', proveedor_id=p.id) }}" class="inline-form">

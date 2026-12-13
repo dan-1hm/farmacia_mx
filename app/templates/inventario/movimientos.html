@@ -9,10 +9,21 @@
         <h1>Movimientos de inventario</h1>
         <p class="page-subtitle">Registro de mermas, bajas por caducidad, ajustes e historial de movimientos.</p>
     </div>
+    {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE', 'ALMACEN'] %}
     <div class="action-group">
-        <a href="{{ url_for('inventario.listar') }}" class="btn btn-outline">Volver a inventario</a>
+        <a href="{{ url_for('inventario.entrada') }}" class="btn btn-primary">Entrada de lote</a>
     </div>
+    {% endif %}
 </section>
+
+<nav class="tabs" aria-label="Vistas de inventario">
+    <a href="{{ url_for('inventario.listar') }}" class="tab-item">Lotes</a>
+    <a href="{{ url_for('inventario.alertas') }}" class="tab-item">Alertas</a>
+    <a href="{{ url_for('inventario.movimientos') }}" class="tab-item active">Kardex y mermas</a>
+    {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE', 'ALMACEN'] %}
+    <a href="{{ url_for('inventario.conteo') }}" class="tab-item">Conteo físico</a>
+    {% endif %}
+</nav>
 
 <section class="card form-card section-bottom-spacer">
     <h2 class="card-title">Registrar merma, baja por caducidad o ajuste ({{ g.sucursal_activa.clave }})</h2>

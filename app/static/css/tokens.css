@@ -1,0 +1,233 @@
+/* ==========================================================================
+   Farmacia Salud MX - Design System Tokens
+   Paleta clinica sobria: Verde bosque (#1B4332 / #2D6A4F) sobre #F5F7F6
+   Tipografia: Inter local + Segoe UI + system-ui con tabular-nums
+   ========================================================================== */
+
+@font-face {
+    font-family: "Inter";
+    src: url("../fonts/inter-400.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Inter";
+    src: url("../fonts/inter-500.woff2") format("woff2");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Inter";
+    src: url("../fonts/inter-600.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Inter";
+    src: url("../fonts/inter-700.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    color-scheme: light;
+
+    /* Marca (Verde bosque / farmacia) */
+    --color-primary: #1B4332;
+    --color-primary-hover: #2D6A4F;
+    --color-primary-active: #143326;
+    --color-primary-accent: #2D6A4F;
+    --color-primary-soft: #E9F3EE;
+    --color-primary-border: #B7D7C7;
+    --color-primary-ring: rgba(27, 67, 50, 0.22);
+
+    /* Semanticos */
+    --color-success: #15803D;
+    --color-success-bg: #ECFDF3;
+    --color-success-border: #A7F3D0;
+    --color-success-text: #166534;
+
+    --color-warning: #D97706;
+    --color-warning-bg: #FFFBEB;
+    --color-warning-border: #FDE68A;
+    --color-warning-text: #92400E;
+
+    --color-danger: #DC2626;
+    --color-danger-hover: #B91C1C;
+    --color-danger-bg: #FEF2F2;
+    --color-danger-border: #FECACA;
+    --color-danger-text: #991B1B;
+
+    --color-info: #1D4ED8;
+    --color-info-bg: #EFF6FF;
+    --color-info-border: #BFDBFE;
+    --color-info-text: #1E40AF;
+
+    /* Neutros y superficies */
+    --bg-canvas: #F5F7F6;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F8FAFC;
+    --bg-hover: #F1F5F3;
+    --bg-elevated: #FFFFFF;
+    --bg-sidebar: #FFFFFF;
+    --bg-overlay: rgba(15, 23, 42, 0.45);
+
+    --border-subtle: #EEF2F6;
+    --border-default: #E2E8F0;
+    --border-strong: #CBD5E1;
+
+    --text-primary: #111827;
+    --text-secondary: #374151;
+    --text-muted: #64748B;
+    --text-zero: #94A3B8;
+    --text-inverse: #FFFFFF;
+
+    /* Resaltados de tabla */
+    --row-highlight-bg: #F0FDF4;
+    --row-warning-bg: #FFFBEB;
+    --row-danger-bg: #FEF2F2;
+    --row-active-bg: #E9F3EE;
+
+    /* Graficas (Chart.js consume estos tokens) */
+    --chart-primary: #1B4332;
+    --chart-primary-fill: rgba(45, 106, 79, 0.82);
+    --chart-info: #1D4ED8;
+    --chart-info-fill: rgba(29, 78, 216, 0.78);
+    --chart-success: #15803D;
+    --chart-warning: #D97706;
+    --chart-danger: #DC2626;
+    --chart-grid: rgba(148, 163, 184, 0.25);
+    --chart-text: #475569;
+
+    /* Tipografia */
+    --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    --text-xs: 0.75rem;
+    --text-sm: 0.84rem;
+    --text-base: 0.9375rem;
+    --text-md: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.35rem;
+    --text-2xl: 1.6rem;
+    --text-3xl: 1.95rem;
+
+    /* Espaciado */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+
+    /* Radios */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-full: 9999px;
+
+    /* Sombras */
+    --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 8px 20px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 18px 36px -8px rgba(15, 23, 42, 0.14), 0 6px 12px -4px rgba(15, 23, 42, 0.07);
+
+    /* Dimensiones de layout */
+    --sidebar-w: 248px;
+    --sidebar-collapsed-w: 72px;
+    --topbar-h: 64px;
+    --container-max: 1320px;
+
+    /* Capas Z */
+    --z-sticky: 20;
+    --z-sidebar: 40;
+    --z-dropdown: 50;
+    --z-modal: 70;
+    --z-toast: 90;
+
+    /* Animaciones */
+    --dur-fast: 150ms;
+    --dur-base: 220ms;
+    --dur-slow: 300ms;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    --color-primary: #40916C;
+    --color-primary-hover: #52B788;
+    --color-primary-active: #2D6A4F;
+    --color-primary-accent: #52B788;
+    --color-primary-soft: rgba(64, 145, 108, 0.18);
+    --color-primary-border: rgba(82, 183, 136, 0.36);
+    --color-primary-ring: rgba(82, 183, 136, 0.28);
+
+    --color-success: #22C55E;
+    --color-success-bg: rgba(34, 197, 94, 0.14);
+    --color-success-border: rgba(34, 197, 94, 0.32);
+    --color-success-text: #86EFAC;
+
+    --color-warning: #F59E0B;
+    --color-warning-bg: rgba(245, 158, 11, 0.15);
+    --color-warning-border: rgba(245, 158, 11, 0.34);
+    --color-warning-text: #FCD34D;
+
+    --color-danger: #EF4444;
+    --color-danger-hover: #DC2626;
+    --color-danger-bg: rgba(239, 68, 68, 0.15);
+    --color-danger-border: rgba(239, 68, 68, 0.34);
+    --color-danger-text: #FCA5A5;
+
+    --color-info: #60A5FA;
+    --color-info-bg: rgba(59, 130, 246, 0.16);
+    --color-info-border: rgba(96, 165, 250, 0.34);
+    --color-info-text: #93C5FD;
+
+    --bg-canvas: #0D1311;
+    --bg-surface: #131B18;
+    --bg-subtle: #192420;
+    --bg-hover: #1E2C27;
+    --bg-elevated: #1A2622;
+    --bg-sidebar: #111916;
+    --bg-overlay: rgba(2, 6, 4, 0.72);
+
+    --border-subtle: #1E2B26;
+    --border-default: #283832;
+    --border-strong: #394E46;
+
+    --text-primary: #F1F5F3;
+    --text-secondary: #CBD5D0;
+    --text-muted: #94A39D;
+    --text-zero: #64746E;
+    --text-inverse: #FFFFFF;
+
+    --row-highlight-bg: rgba(34, 197, 94, 0.08);
+    --row-warning-bg: rgba(245, 158, 11, 0.09);
+    --row-danger-bg: rgba(239, 68, 68, 0.1);
+    --row-active-bg: rgba(64, 145, 108, 0.12);
+
+    --chart-primary: #52B788;
+    --chart-primary-fill: rgba(82, 183, 136, 0.78);
+    --chart-info: #60A5FA;
+    --chart-info-fill: rgba(96, 165, 250, 0.78);
+    --chart-success: #4ADE80;
+    --chart-warning: #FBBF24;
+    --chart-danger: #F87171;
+    --chart-grid: rgba(148, 163, 157, 0.16);
+    --chart-text: #CBD5D0;
+
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.34);
+    --shadow-md: 0 10px 24px -4px rgba(0, 0, 0, 0.48);
+    --shadow-lg: 0 20px 40px -8px rgba(0, 0, 0, 0.62);
+}

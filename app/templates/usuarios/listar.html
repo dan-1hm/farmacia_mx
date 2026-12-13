@@ -52,7 +52,7 @@
                     <th>Sucursal</th>
                     <th>Estado</th>
                     <th>Último acceso</th>
-                    <th>Acciones</th>
+                    <th class="col-actions">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -87,7 +87,7 @@
                     <td class="nowrap mono">
                         {{ u.ultimo_acceso.strftime('%Y-%m-%d %H:%M') if u.ultimo_acceso else '-' }}
                     </td>
-                    <td class="nowrap">
+                    <td class="col-actions nowrap">
                         {% if puede_editar %}
                         <div class="table-actions">
                             <a href="{{ url_for('auth.usuarios_editar', usuario_id=u.id) }}" class="btn btn-outline btn-sm">

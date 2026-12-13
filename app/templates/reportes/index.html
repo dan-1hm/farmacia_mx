@@ -22,16 +22,16 @@
     </div>
 </section>
 
-<div class="action-group section-bottom-spacer">
+<nav class="tabs" aria-label="Tipos de reporte">
     {% for clave, nombre in reportes_disponibles %}
     <a
         href="{{ url_for('reportes.index', tipo=clave, fecha_inicio=fecha_inicio.isoformat(), fecha_fin=fecha_fin.isoformat()) }}{{ qs_suc }}"
-        class="btn btn-sm {{ 'btn-primary' if reporte.tipo == clave else 'btn-outline' }}"
+        class="tab-item {{ 'active' if reporte.tipo == clave else '' }}"
     >
         {{ nombre }}
     </a>
     {% endfor %}
-</div>
+</nav>
 
 <form method="GET" action="{{ url_for('reportes.index') }}" class="filter-bar card">
     <input type="hidden" name="tipo" value="{{ reporte.tipo }}">

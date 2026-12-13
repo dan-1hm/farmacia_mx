@@ -10,14 +10,18 @@
         <p class="page-subtitle">Compras directas de sucursal y órdenes centralizadas de matriz.</p>
     </div>
     <div class="action-group">
-        <a href="{{ url_for('compras.sugerencia') }}" class="btn btn-outline">Sugerencia de pedido</a>
-        <a href="{{ url_for('compras.proveedores_listar') }}" class="btn btn-outline">Proveedores</a>
-        {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
-        <a href="{{ url_for('compras.cxp_listar') }}" class="btn btn-outline">Cuentas por pagar</a>
-        {% endif %}
         <a href="{{ url_for('compras.ordenes_nueva') }}" class="btn btn-primary">Nueva orden</a>
     </div>
 </section>
+
+<nav class="tabs" aria-label="Secciones de compras">
+    <a href="{{ url_for('compras.ordenes_listar') }}" class="tab-item active">Órdenes de compra</a>
+    <a href="{{ url_for('compras.sugerencia') }}" class="tab-item">Sugerencia de pedido</a>
+    <a href="{{ url_for('compras.proveedores_listar') }}" class="tab-item">Proveedores</a>
+    {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
+    <a href="{{ url_for('compras.cxp_listar') }}" class="tab-item">Cuentas por pagar</a>
+    {% endif %}
+</nav>
 
 <form method="GET" action="{{ url_for('compras.ordenes_listar') }}" class="filter-bar card">
     <div class="filter-group">
@@ -56,7 +60,7 @@
                     <th>Emisión</th>
                     <th class="num">Total</th>
                     <th>Estado</th>
-                    <th>Acciones</th>
+                    <th class="col-actions">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -87,8 +91,10 @@
                         <span class="badge badge-neutral">BORRADOR</span>
                         {% endif %}
                     </td>
-                    <td class="nowrap">
-                        <a href="{{ url_for('compras.ordenes_detalle', orden_id=oc.id) }}" class="btn btn-outline btn-sm">Ver detalle</a>
+                    <td class="col-actions nowrap">
+                        <div class="table-actions">
+                            <a href="{{ url_for('compras.ordenes_detalle', orden_id=oc.id) }}" class="btn btn-outline btn-sm">Ver detalle</a>
+                        </div>
                     </td>
                 </tr>
                 {% endfor %}

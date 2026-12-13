@@ -50,7 +50,7 @@
                     <th class="num">Límite</th>
                     <th class="num">Saldo actual</th>
                     <th class="num">Disponible</th>
-                    <th>Acciones</th>
+                    <th class="col-actions">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -82,7 +82,7 @@
                         {% endif %}
                     </td>
                     <td class="num mono nowrap">${{ "%.2f"|format(c.credito_disponible) }}</td>
-                    <td class="nowrap">
+                    <td class="col-actions nowrap">
                         <div class="table-actions">
                             <a href="{{ url_for('clientes.detalle', cliente_id=c.id) }}" class="btn btn-outline btn-sm">Ficha</a>
                             <a href="{{ url_for('clientes.editar', cliente_id=c.id) }}" class="btn btn-outline btn-sm">Editar</a>

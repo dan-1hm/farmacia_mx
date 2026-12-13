@@ -22,13 +22,6 @@
     </div>
     <div class="action-group">
         <a href="{{ url_for('pos.index') }}" class="btn btn-primary">Punto de venta</a>
-        <a href="{{ url_for('inventario.alertas') }}" class="btn btn-outline">Alertas</a>
-        {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
-        <a href="{{ url_for('reportes.index') }}" class="btn btn-outline">Reportes</a>
-        {% endif %}
-        {% if g.user.es_rol_matriz or g.user.acceso_todas_sucursales %}
-        <a href="{{ url_for('sucursales.seleccionar') }}" class="btn btn-outline">Cambiar sucursal</a>
-        {% endif %}
     </div>
 </section>
 
@@ -294,7 +287,7 @@
 <script id="dashboard-chart-data" type="application/json">
 {{ {"ventas": datos.chart_ventas, "top5": datos.chart_top5} | tojson }}
 </script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/dashboard_charts.js') }}"></script>
 {% endif %}
 {% endif %}

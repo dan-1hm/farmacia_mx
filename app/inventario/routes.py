@@ -61,6 +61,13 @@ def listar():
     es_cajero = g.user["rol_clave"] == "CAJERO"
     es_matriz = bool(g.user.get("acceso_todas_sucursales"))
     puede_operar = g.user["rol_clave"] in ("DUENO", "ADMIN_GENERAL", "GERENTE", "ALMACEN")
+    puede_baja_caducado = g.user["rol_clave"] in (
+        "DUENO",
+        "ADMIN_GENERAL",
+        "GERENTE",
+        "FARMACEUTICO",
+        "ALMACEN",
+    )
     puede_ver_movimientos = g.user["rol_clave"] in (
         "DUENO",
         "ADMIN_GENERAL",
@@ -145,6 +152,7 @@ def listar():
         es_cajero=es_cajero,
         es_matriz=es_matriz,
         puede_operar=puede_operar,
+        puede_baja_caducado=puede_baja_caducado,
         puede_ver_movimientos=puede_ver_movimientos,
     )
 
@@ -204,6 +212,14 @@ def alertas():
         "stock_bajo": len(alertas_stock_bajo),
     }
 
+    puede_baja_caducado = g.user["rol_clave"] in (
+        "DUENO",
+        "ADMIN_GENERAL",
+        "GERENTE",
+        "FARMACEUTICO",
+        "ALMACEN",
+    )
+
     return render_template(
         "inventario/alertas.html",
         alertas_caducidad=alertas_caducidad,
@@ -211,7 +227,170 @@ def alertas():
         resumen=resumen,
         alcance=alcance,
         es_matriz=es_matriz,
+        puede_baja_caducado=puede_baja_caducado,
     )
+
+
+@inventario_bp.route("/lotes/<int:lote_id>/baja-caducado", methods=["POST"])
+@login_required
+@requiere_sucursal_activa
+@roles_requeridos("DUENO", "ADMIN_GENERAL", "GERENTE", "FARMACEUTICO", "ALMACEN")
+def baja_caducado(lote_id: int):
+    next_url = request.form.get("next", "").strip()
+    destino_redirect = (
+        next_url
+        if next_url.startswith("/") and not next_url.startswith("//")
+        else url_for("inventario.alertas")
+    )
+    motivo = request.form.get("motivo", "").strip() or "Baja por caducidad"
+
+    with transaction() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT
+                    l.id,
+                    l.sucursal_id,
+                    l.producto_id,
+                    l.numero_lote,
+                    l.fecha_caducidad,
+                    l.cantidad_actual,
+                    l.costo_unitario,
+                    l.activo,
+                    p.nombre_comercial,
+                    p.control_sanitario
+                FROM lotes l
+                INNER JOIN productos p ON p.id = l.producto_id
+                WHERE l.id = %s
+                FOR UPDATE
+                """,
+                (lote_id,),
+            )
+            lote = cursor.fetchone()
+
+        if lote is None:
+            abort(404)
+
+        validar_acceso_sucursal(lote["sucursal_id"])
+        if lote["sucursal_id"] != g.sucursal_activa_id:
+            abort(403)
+
+        es_controlado = lote["control_sanitario"] in (
+            "CONTROLADO_G1",
+            "CONTROLADO_G2",
+            "CONTROLADO_G3",
+        )
+        if es_controlado and g.user["rol_clave"] != "FARMACEUTICO":
+            abort(403)
+
+        cantidad_actual = int(lote["cantidad_actual"])
+        if cantidad_actual <= 0:
+            flash("El lote no tiene existencias disponibles para dar de baja.", "error")
+            return redirect(destino_redirect)
+
+        if lote["fecha_caducidad"] >= date.today():
+            flash(
+                f"El lote {lote['numero_lote']} aún está vigente y no puede darse de baja como caducado.",
+                "error",
+            )
+            return redirect(destino_redirect)
+
+        if es_controlado:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT COALESCE(SUM(cantidad_actual), 0) AS saldo_total
+                    FROM lotes
+                    WHERE sucursal_id = %s AND producto_id = %s AND activo = 1
+                    """,
+                    (g.sucursal_activa_id, lote["producto_id"]),
+                )
+                saldo_antes = int(cursor.fetchone()["saldo_total"] or 0)
+            saldo_resultante = max(0, saldo_antes - cantidad_actual)
+
+        execute(
+            """
+            INSERT INTO movimientos_inventario (
+                sucursal_id,
+                lote_id,
+                producto_id,
+                tipo,
+                cantidad,
+                stock_anterior,
+                stock_nuevo,
+                costo_unitario,
+                referencia_tipo,
+                referencia_id,
+                motivo,
+                usuario_id
+            ) VALUES (%s, %s, %s, 'SALIDA_CADUCADO', %s, %s, 0, %s, 'BAJA_CADUCIDAD', %s, %s, %s)
+            """,
+            (
+                g.sucursal_activa_id,
+                lote_id,
+                lote["producto_id"],
+                cantidad_actual,
+                cantidad_actual,
+                lote["costo_unitario"],
+                lote_id,
+                motivo,
+                g.user["id"],
+            ),
+            commit=False,
+        )
+
+        if es_controlado:
+            execute(
+                """
+                INSERT INTO libro_controlados (
+                    sucursal_id,
+                    producto_id,
+                    lote_id,
+                    tipo_movimiento,
+                    cantidad,
+                    saldo_anterior,
+                    saldo_resultante,
+                    responsable_sanitario_id,
+                    observaciones
+                ) VALUES (%s, %s, %s, 'BAJA_CADUCIDAD', %s, %s, %s, %s, %s)
+                """,
+                (
+                    g.sucursal_activa_id,
+                    lote["producto_id"],
+                    lote_id,
+                    cantidad_actual,
+                    saldo_antes,
+                    saldo_resultante,
+                    g.user["id"],
+                    f"Baja por caducidad lote {lote['numero_lote']}: {motivo}",
+                ),
+                commit=False,
+            )
+
+        execute(
+            "UPDATE lotes SET cantidad_actual = 0, activo = 0 WHERE id = %s",
+            (lote_id,),
+            commit=False,
+        )
+
+        registrar_bitacora(
+            modulo="INVENTARIO",
+            accion="BAJA_CADUCADO",
+            entidad="lotes",
+            entidad_id=lote_id,
+            detalle=(
+                f"Baja directa por caducidad de {cantidad_actual} uds de {lote['nombre_comercial']} "
+                f"(lote {lote['numero_lote']}, cad. {lote['fecha_caducidad']}). Motivo: {motivo}"
+            ),
+            sucursal_id=g.sucursal_activa_id,
+            commit=False,
+        )
+
+    flash(
+        f"Lote caducado {lote['numero_lote']} ({cantidad_actual} uds) dado de baja correctamente.",
+        "success",
+    )
+    return redirect(destino_redirect)
 
 
 @inventario_bp.route("/entrada", methods=["GET", "POST"])

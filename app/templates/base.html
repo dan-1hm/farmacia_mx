@@ -4,138 +4,259 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Farmacia Salud MX{% endblock %}</title>
+    <script>
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem("farmacia_theme");
+                if (savedTheme === "dark" || savedTheme === "light") {
+                    document.documentElement.setAttribute("data-theme", savedTheme);
+                }
+                if (localStorage.getItem("farmacia_sidebar_collapsed") === "1") {
+                    document.documentElement.classList.add("sidebar-collapsed");
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
     {% if g.user %}
-    <header class="topbar">
-        <div class="container topbar-inner">
-            <div class="brand-group">
-                <a href="{{ url_for('auth.dashboard') }}" class="brand-link">
+    {% set iniciales = (g.user.nombre_completo.split()[0][0] ~ (g.user.nombre_completo.split()[1][0] if g.user.nombre_completo.split()|length > 1 else ''))|upper %}
+    <div class="app-shell">
+        <aside class="app-sidebar" aria-label="Menú lateral">
+            <div class="sidebar-header">
+                <a href="{{ url_for('auth.dashboard') }}" class="brand-link" title="Farmacia Salud MX">
                     <span class="brand-mark" aria-hidden="true">+</span>
                     <span class="brand-name">Farmacia Salud MX</span>
                 </a>
-
-                {% if (g.user.acceso_todas_sucursales or g.user.es_rol_matriz) and g.sucursales_selector %}
-                <form method="POST" action="{{ url_for('sucursales.seleccionar') }}" class="branch-switcher">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
-                    <label for="topbar-sucursal-select" class="sr-only">Sucursal activa</label>
-                    <select
-                        id="topbar-sucursal-select"
-                        name="sucursal_id"
-                        class="branch-select"
-                        onchange="this.form.submit()"
-                        aria-label="Seleccionar sucursal activa"
-                    >
-                        {% for suc in g.sucursales_selector %}
-                        <option value="{{ suc.id }}" {% if g.sucursal_activa_id == suc.id %}selected{% endif %}>
-                            {{ suc.clave }} - {{ suc.nombre }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                    <noscript>
-                        <button type="submit" class="btn btn-outline btn-sm">Cambiar</button>
-                    </noscript>
-                </form>
-                {% elif g.sucursal_activa %}
-                <span class="branch-pill" title="{{ g.sucursal_activa.nombre }}">
-                    {{ g.sucursal_activa.clave }} &middot; {{ g.sucursal_activa.nombre }}
-                </span>
-                {% endif %}
             </div>
 
-            <nav class="nav-links" aria-label="Navegacion principal">
-                <a href="{{ url_for('auth.dashboard') }}"
-                   class="nav-link {% if request.endpoint == 'auth.dashboard' %}active{% endif %}">
-                    Inicio
-                </a>
-                <a href="{{ url_for('pos.index') }}"
-                   class="nav-link {% if request.endpoint in ['pos.index', 'pos.ventas_listar', 'pos.venta_devolver', 'pos.ticket'] %}active{% endif %}">
-                    POS
-                </a>
-                <a href="{{ url_for('pos.turnos') }}"
-                   class="nav-link {% if request.endpoint == 'pos.turnos' %}active{% endif %}">
-                    Turnos
-                </a>
-                <a href="{{ url_for('catalogo.listar') }}"
-                   class="nav-link {% if request.endpoint and request.endpoint.startswith('catalogo.') %}active{% endif %}">
-                    Catálogo
-                </a>
-                <a href="{{ url_for('inventario.listar') }}"
-                   class="nav-link {% if request.endpoint and request.endpoint.startswith('inventario.') %}active{% endif %}">
-                    Inventario
-                </a>
-                <a href="{{ url_for('recetas.listar') }}"
-                   class="nav-link {% if request.endpoint and request.endpoint.startswith('recetas.') %}active{% endif %}">
-                    Recetas
-                </a>
-                <a href="{{ url_for('clientes.listar') }}"
-                   class="nav-link {% if request.endpoint and request.endpoint.startswith('clientes.') %}active{% endif %}">
-                    Clientes
-                </a>
-                {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE', 'ALMACEN'] %}
-                <a href="{{ url_for('compras.ordenes_listar') }}"
-                   class="nav-link {% if request.endpoint and request.endpoint.startswith('compras.') %}active{% endif %}">
-                    Compras
-                </a>
-                {% endif %}
-                {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE', 'FARMACEUTICO', 'ALMACEN'] %}
-                <a href="{{ url_for('traspasos.listar') }}"
-                   class="nav-link {% if request.endpoint and request.endpoint.startswith('traspasos.') %}active{% endif %}">
-                    Traspasos
-                </a>
-                {% endif %}
-                {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
-                <a href="{{ url_for('reportes.index') }}"
-                   class="nav-link {% if request.endpoint and request.endpoint.startswith('reportes.') %}active{% endif %}">
-                    Reportes
-                </a>
-                {% endif %}
-                {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL'] %}
-                <a href="{{ url_for('sucursales.listar') }}"
-                   class="nav-link {% if request.endpoint and request.endpoint.startswith('sucursales.') and request.endpoint != 'sucursales.seleccionar' %}active{% endif %}">
-                    Sucursales
-                </a>
-                {% endif %}
-                {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
-                <a href="{{ url_for('auth.usuarios_listar') }}"
-                   class="nav-link {% if request.endpoint and request.endpoint.startswith('auth.usuarios_') %}active{% endif %}">
-                    Usuarios
-                </a>
-                <a href="{{ url_for('auth.bitacora') }}"
-                   class="nav-link {% if request.endpoint == 'auth.bitacora' %}active{% endif %}">
-                    Bitácora
-                </a>
-                {% endif %}
+            <nav class="sidebar-nav" aria-label="Navegación principal">
+                <div class="sidebar-section">
+                    <p class="sidebar-section-title">Operación</p>
+                    <a href="{{ url_for('auth.dashboard') }}"
+                       class="sidebar-link {% if request.endpoint == 'auth.dashboard' %}active{% endif %}"
+                       title="Panel">
+                        <i data-lucide="layout-dashboard" aria-hidden="true"></i>
+                        <span>Panel</span>
+                    </a>
+                    <a href="{{ url_for('pos.index') }}"
+                       class="sidebar-link {% if request.endpoint in ['pos.index', 'pos.ventas_listar', 'pos.venta_devolver', 'pos.ticket'] %}active{% endif %}"
+                       title="POS">
+                        <i data-lucide="shopping-cart" aria-hidden="true"></i>
+                        <span>POS</span>
+                    </a>
+                    <a href="{{ url_for('pos.turnos') }}"
+                       class="sidebar-link {% if request.endpoint == 'pos.turnos' %}active{% endif %}"
+                       title="Turnos / Caja">
+                        <i data-lucide="wallet" aria-hidden="true"></i>
+                        <span>Turnos / Caja</span>
+                    </a>
+                    <a href="{{ url_for('recetas.listar') }}"
+                       class="sidebar-link {% if request.endpoint and request.endpoint.startswith('recetas.') %}active{% endif %}"
+                       title="Recetas">
+                        <i data-lucide="file-text" aria-hidden="true"></i>
+                        <span>Recetas</span>
+                    </a>
+                </div>
+
+                <div class="sidebar-section">
+                    <p class="sidebar-section-title">Inventario</p>
+                    <a href="{{ url_for('catalogo.listar') }}"
+                       class="sidebar-link {% if request.endpoint and request.endpoint.startswith('catalogo.') %}active{% endif %}"
+                       title="Catálogo">
+                        <i data-lucide="pill" aria-hidden="true"></i>
+                        <span>Catálogo</span>
+                    </a>
+                    <a href="{{ url_for('inventario.listar') }}"
+                       class="sidebar-link {% if request.endpoint and request.endpoint.startswith('inventario.') %}active{% endif %}"
+                       title="Lotes y Alertas">
+                        <i data-lucide="boxes" aria-hidden="true"></i>
+                        <span>Lotes / Alertas</span>
+                    </a>
+                    {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE', 'FARMACEUTICO', 'ALMACEN'] %}
+                    <a href="{{ url_for('traspasos.listar') }}"
+                       class="sidebar-link {% if request.endpoint and request.endpoint.startswith('traspasos.') %}active{% endif %}"
+                       title="Traspasos">
+                        <i data-lucide="arrow-left-right" aria-hidden="true"></i>
+                        <span>Traspasos</span>
+                    </a>
+                    {% endif %}
+                </div>
+
+                <div class="sidebar-section">
+                    <p class="sidebar-section-title">Administración</p>
+                    <a href="{{ url_for('clientes.listar') }}"
+                       class="sidebar-link {% if request.endpoint and request.endpoint.startswith('clientes.') %}active{% endif %}"
+                       title="Clientes">
+                        <i data-lucide="users" aria-hidden="true"></i>
+                        <span>Clientes</span>
+                    </a>
+                    {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE', 'ALMACEN'] %}
+                    <a href="{{ url_for('compras.ordenes_listar') }}"
+                       class="sidebar-link {% if request.endpoint and request.endpoint.startswith('compras.') %}active{% endif %}"
+                       title="Compras y CxP">
+                        <i data-lucide="truck" aria-hidden="true"></i>
+                        <span>Compras / CxP</span>
+                    </a>
+                    {% endif %}
+                    {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
+                    <a href="{{ url_for('reportes.index') }}"
+                       class="sidebar-link {% if request.endpoint and request.endpoint.startswith('reportes.') %}active{% endif %}"
+                       title="Reportes">
+                        <i data-lucide="bar-chart-3" aria-hidden="true"></i>
+                        <span>Reportes</span>
+                    </a>
+                    {% endif %}
+                    {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL'] %}
+                    <a href="{{ url_for('sucursales.listar') }}"
+                       class="sidebar-link {% if request.endpoint and request.endpoint.startswith('sucursales.') and request.endpoint != 'sucursales.seleccionar' %}active{% endif %}"
+                       title="Sucursales">
+                        <i data-lucide="building-2" aria-hidden="true"></i>
+                        <span>Sucursales</span>
+                    </a>
+                    {% endif %}
+                    {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
+                    <a href="{{ url_for('auth.usuarios_listar') }}"
+                       class="sidebar-link {% if request.endpoint and request.endpoint.startswith('auth.usuarios_') %}active{% endif %}"
+                       title="Usuarios">
+                        <i data-lucide="user-cog" aria-hidden="true"></i>
+                        <span>Usuarios</span>
+                    </a>
+                    <a href="{{ url_for('auth.bitacora') }}"
+                       class="sidebar-link {% if request.endpoint == 'auth.bitacora' %}active{% endif %}"
+                       title="Bitácora">
+                        <i data-lucide="shield-check" aria-hidden="true"></i>
+                        <span>Bitácora</span>
+                    </a>
+                    {% endif %}
+                </div>
             </nav>
 
-            <div class="user-actions">
-                <div class="user-meta">
-                    <span class="user-name">{{ g.user.nombre_completo }}</span>
-                    <span class="role-badge">{{ g.user.rol_nombre }}</span>
-                </div>
-                <form method="POST" action="{{ url_for('auth.logout') }}" class="logout-form">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-outline btn-sm">Cerrar sesión</button>
-                </form>
+            <div class="sidebar-footer">
+                <span>Salud MX &middot; Multi-sucursal</span>
             </div>
-        </div>
-    </header>
+        </aside>
+
+        <div class="sidebar-backdrop" data-sidebar-backdrop aria-hidden="true"></div>
+
+        <div class="app-workspace">
+            <header class="app-topbar">
+                <div class="topbar-left">
+                    <button
+                        type="button"
+                        class="btn btn-ghost btn-icon mobile-menu-btn"
+                        data-sidebar-mobile-toggle
+                        aria-label="Abrir menú lateral"
+                        aria-expanded="false"
+                    >
+                        <i data-lucide="menu" aria-hidden="true"></i>
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-ghost btn-icon desktop-collapse-btn"
+                        data-sidebar-collapse
+                        aria-label="Contraer o expandir menú lateral"
+                        aria-expanded="true"
+                        title="Contraer o expandir menú"
+                    >
+                        <i data-lucide="panel-left" aria-hidden="true"></i>
+                    </button>
+
+                    <form method="GET" action="{{ url_for('catalogo.listar') }}" class="global-search" role="search">
+                        <i data-lucide="search" class="global-search-icon" aria-hidden="true"></i>
+                        <label for="global-search-input" class="sr-only">Buscar en catálogo</label>
+                        <input
+                            type="search"
+                            id="global-search-input"
+                            name="q"
+                            placeholder="Buscar producto, sustancia o código..."
+                        >
+                    </form>
+                </div>
+
+                <div class="topbar-right">
+                    {% if (g.user.acceso_todas_sucursales or g.user.es_rol_matriz) and g.sucursales_selector %}
+                    <form method="POST" action="{{ url_for('sucursales.seleccionar') }}" class="branch-switcher">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                        <label for="topbar-sucursal-select" class="sr-only">Sucursal activa</label>
+                        <select
+                            id="topbar-sucursal-select"
+                            name="sucursal_id"
+                            class="branch-select"
+                            onchange="this.form.submit()"
+                            aria-label="Seleccionar sucursal activa"
+                        >
+                            {% for suc in g.sucursales_selector %}
+                            <option value="{{ suc.id }}" {% if g.sucursal_activa_id == suc.id %}selected{% endif %}>
+                                {{ suc.clave }} - {{ suc.nombre.replace('Farmacia Salud MX - ', '') }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <noscript>
+                            <button type="submit" class="btn btn-outline btn-sm">Cambiar</button>
+                        </noscript>
+                    </form>
+                    {% elif g.sucursal_activa %}
+                    <span class="branch-pill" title="{{ g.sucursal_activa.nombre }}">
+                        {{ g.sucursal_activa.clave }} &middot; {{ g.sucursal_activa.nombre.replace('Farmacia Salud MX - ', '') }}
+                    </span>
+                    {% endif %}
+
+                    <button
+                        type="button"
+                        class="btn btn-ghost btn-icon"
+                        data-theme-toggle
+                        aria-label="Cambiar tema claro u oscuro"
+                        aria-pressed="false"
+                    >
+                        <i data-lucide="moon" data-theme-icon="moon" aria-hidden="true"></i>
+                        <i data-lucide="sun" data-theme-icon="sun" class="hidden" aria-hidden="true"></i>
+                    </button>
+
+                    <div class="user-chip">
+                        <span class="user-avatar" aria-hidden="true">{{ iniciales }}</span>
+                        <div class="user-meta">
+                            <span class="user-name">{{ g.user.nombre_completo }}</span>
+                            <span class="role-badge">{{ g.user.rol_nombre }}</span>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('auth.logout') }}" class="logout-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline btn-sm" title="Cerrar sesión">
+                            <i data-lucide="log-out" aria-hidden="true"></i>
+                            <span>Salir</span>
+                        </button>
+                    </form>
+                </div>
+            </header>
     {% endif %}
 
-    <main class="{% block main_class %}container main-content{% endblock %}">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-            <div class="flash-stack" role="status" aria-live="polite">
-                {% for category, message in messages %}
-                <div class="alert alert-{{ category }}">{{ message }}</div>
-                {% endfor %}
-            </div>
-            {% endif %}
-        {% endwith %}
+            <main class="{% block main_class %}container main-content{% endblock %}">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                    <div class="flash-stack" role="status" aria-live="polite">
+                        {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                {% endwith %}
 
-        {% block content %}{% endblock %}
-    </main>
+                {% block content %}{% endblock %}
+            </main>
+
+    {% if g.user %}
+        </div>
+    </div>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

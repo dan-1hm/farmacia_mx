@@ -11,7 +11,6 @@
     </div>
     <div class="action-group">
         <a href="{{ url_for('pos.index') }}" class="btn btn-primary">Ir al POS</a>
-        <a href="{{ url_for('pos.turnos') }}" class="btn btn-outline">Turnos y corte</a>
     </div>
 </section>
 
@@ -66,7 +65,7 @@
                     <th>Pago</th>
                     <th class="num">Total</th>
                     <th>Estado</th>
-                    <th>Acciones</th>
+                    <th class="col-actions">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -87,7 +86,7 @@
                         <span class="badge badge-danger">CANCELADA</span>
                         {% endif %}
                     </td>
-                    <td class="nowrap">
+                    <td class="col-actions nowrap">
                         <div class="table-actions">
                             <a href="{{ url_for('pos.ticket', venta_id=v.id) }}" class="btn btn-outline btn-sm">Ticket</a>
                             {% if puede_cancelar and v.estado != 'CANCELADA' %}
