@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Ticket {{ venta.folio }} | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<div class="no-print page-header">
+    <div>
+        <p class="eyebrow">Comprobante de venta</p>
+        <h1>Ticket {{ venta.folio }}</h1>
+    </div>
+    <div class="action-group">
+        <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir ticket</button>
+        <a href="{{ url_for('pos.index') }}" class="btn btn-outline">Nueva venta</a>
+        <a href="{{ url_for('pos.ventas_listar') }}" class="btn btn-outline">Historial</a>
+    </div>
+</div>
+
+<article class="ticket-sheet card">
+    <header class="ticket-header">
+        <h2>{{ venta.sucursal_nombre }}</h2>
+        <p>{{ venta.sucursal_direccion }}</p>
+        <p>Tel: {{ venta.sucursal_telefono }}</p>
+        <p>Resp. Sanitario: {{ venta.responsable_sanitario }} (Céd. {{ venta.cedula_responsable }})</p>
+        <p class="mono">Aviso: {{ venta.aviso_funcionamiento }}</p>
+    </header>
+
+    <div class="ticket-meta">
+        <div><strong>Folio:</strong> <span class="mono">{{ venta.folio }}</span></div>
+        <div><strong>Fecha:</strong> <span class="mono">{{ venta.fecha.strftime('%d/%m/%Y %H:%M:%S') if venta.fecha else '-' }}</span></div>
+        <div><strong>Cajero:</strong> {{ venta.cajero_nombre }} ({{ venta.cajero_username }})</div>
+        <div><strong>Turno:</strong> <span class="mono">{{ venta.turno_folio }}</span></div>
+        {% if venta.cliente_nombre %}
+        <div><strong>Cliente:</strong> {{ venta.cliente_nombre }}</div>
+        {% endif %}
+        {% if venta.estado != 'COMPLETADA' %}
+        <div><strong>Estado:</strong> <span class="badge badge-danger">{{ venta.estado }}</span></div>
+        {% endif %}
+    </div>
+
+    <table class="ticket-table">
+        <thead>
+            <tr>
+                <th>Producto / Lote</th>
+                <th class="num">Cant.</th>
+                <th class="num">P.U.</th>
+                <th class="num">Importe</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in detalles %}
+            <tr>
+                <td>
+                    <strong>{{ d.nombre_comercial }}</strong>
+                    <div class="ticket-sub mono">
+                        Lote: {{ d.numero_lote }} | Cad: {{ d.fecha_caducidad }}
+                        {% if d.tasa_iva|float > 0 %} | IVA {{ "%.0f"|format(d.tasa_iva) }}%{% endif %}
+                    </div>
+                    {% if d.cantidad_devuelta > 0 %}
+                    <div class="ticket-sub">Devueltas: {{ d.cantidad_devuelta }}</div>
+                    {% endif %}
+                </td>
+                <td class="num mono">{{ d.cantidad }}</td>
+                <td class="num mono">${{ "%.2f"|format(d.precio_unitario) }}</td>
+                <td class="num mono">${{ "%.2f"|format(d.subtotal_linea + d.iva_linea) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="ticket-totals">
+        <div class="ticket-total-row">
+            <span>Subtotal</span>
+            <span class="mono">${{ "%.2f"|format(venta.subtotal) }}</span>
+        </div>
+        {% if venta.descuento_total|float > 0 %}
+        <div class="ticket-total-row">
+            <span>Descuento</span>
+            <span class="mono">-${{ "%.2f"|format(venta.descuento_total) }}</span>
+        </div>
+        {% endif %}
+        <div class="ticket-total-row">
+            <span>IVA</span>
+            <span class="mono">${{ "%.2f"|format(venta.iva_total) }}</span>
+        </div>
+        <div class="ticket-total-row ticket-grand-total">
+            <span>TOTAL</span>
+            <span class="mono">${{ "%.2f"|format(venta.total) }}</span>
+        </div>
+        <div class="ticket-total-row">
+            <span>Forma de pago</span>
+            <span class="mono">{{ venta.forma_pago }}</span>
+        </div>
+        {% if venta.forma_pago == 'EFECTIVO' and venta.monto_recibido is not none %}
+        <div class="ticket-total-row">
+            <span>Recibido</span>
+            <span class="mono">${{ "%.2f"|format(venta.monto_recibido) }}</span>
+        </div>
+        <div class="ticket-total-row">
+            <span>Cambio</span>
+            <span class="mono">${{ "%.2f"|format(venta.cambio or 0) }}</span>
+        </div>
+        {% endif %}
+        {% if venta.forma_pago == 'CREDITO' and venta.fecha_vencimiento_credito %}
+        <div class="ticket-total-row">
+            <span>Vencimiento crédito</span>
+            <span class="mono">{{ venta.fecha_vencimiento_credito }}</span>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if receta %}
+    <div class="ticket-receta">
+        <strong>Receta médica ({{ 'RETENIDA' if receta.es_retenida else 'SURTIDA' }})</strong>
+        <div>Folio: <span class="mono">{{ receta.folio_receta }}</span> | Fecha: {{ receta.fecha_emision }}</div>
+        <div>Médico: {{ receta.nombre_medico }} (Céd. {{ receta.cedula_profesional }})</div>
+        <div>Institución: {{ receta.institucion }} | Paciente: {{ receta.nombre_paciente }}</div>
+    </div>
+    {% endif %}
+
+    <footer class="ticket-footer">
+        <p>Gracias por su preferencia.</p>
+        <p>Conserve este ticket para cualquier aclaración.</p>
+    </footer>
+</article>
+{% endblock %}

@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+
+{% block title %}Punto de venta (POS) | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Punto de venta &middot; {{ g.sucursal_activa.clave }}</p>
+        <h1>Caja rápida</h1>
+        <p class="page-subtitle">
+            {% if turno_activo %}
+            Turno activo: <strong class="mono">{{ turno_activo.folio }}</strong> ({{ turno_activo.caja_nombre }}).
+            {% else %}
+            Sin turno de caja abierto en {{ g.sucursal_activa.clave }}.
+            {% endif %}
+        </p>
+    </div>
+    <div class="action-group">
+        <a href="{{ url_for('pos.ventas_listar') }}" class="btn btn-outline">Historial de ventas</a>
+        <a href="{{ url_for('pos.turnos') }}" class="btn btn-outline">Turnos y corte de caja</a>
+    </div>
+</section>
+
+<div class="shortcuts-bar" role="note" aria-label="Atajos de teclado">
+    <span class="shortcut-item"><kbd>F2</kbd> Enfocar buscador</span>
+    <span class="shortcut-item"><kbd>Enter</kbd> Agregar producto</span>
+    <span class="shortcut-item"><kbd>F4</kbd> Ir a cobrar</span>
+    <span class="shortcut-item"><kbd>Esc</kbd> Limpiar búsqueda</span>
+</div>
+
+{% if not turno_activo %}
+<div class="alert alert-warning">
+    No hay ningún turno abierto en {{ g.sucursal_activa.clave }}.
+    <a href="{{ url_for('pos.turnos') }}"><strong>Abrir turno de caja</strong></a> antes de cobrar.
+</div>
+{% endif %}
+
+<div id="pos-feedback" class="alert alert-error hidden" role="alert"></div>
+
+<div class="pos-layout"
+     id="pos-root"
+     data-csrf-token="{{ csrf_token() }}"
+     data-buscar-url="{{ url_for('catalogo.api_buscar') }}"
+     data-vender-url="{{ url_for('pos.vender') }}"
+     data-alternativas-base="/catalogo/api/alternativas/"
+     data-puede-descuento="{{ '1' if puede_descuento else '0' }}"
+     data-es-farmaceutico="{{ '1' if es_farmaceutico else '0' }}"
+     data-turno-id="{{ turno_activo.id if turno_activo else '' }}">
+
+    <div class="pos-main">
+        <section class="card pos-search-card">
+            <div class="form-group">
+                <label for="pos-buscar-input">Escanear código de barras o buscar medicamento / sustancia activa</label>
+                <div class="pos-search-row">
+                    <input
+                        type="text"
+                        id="pos-buscar-input"
+                        placeholder="Escanea código de barras o escribe nombre / sustancia activa..."
+                        autocomplete="off"
+                        autofocus
+                    >
+                    <button type="button" id="pos-limpiar-btn" class="btn btn-outline btn-sm">Limpiar (Esc)</button>
+                </div>
+            </div>
+            <div id="pos-resultados" class="pos-results hidden" aria-live="polite"></div>
+        </section>
+
+        <section id="pos-alternativas-panel" class="card pos-alt-card hidden">
+            <div class="pos-alt-header">
+                <h2 id="pos-alt-titulo" class="card-title">Alternativas y existencias en otras sucursales</h2>
+                <button type="button" id="pos-alt-cerrar" class="btn btn-outline btn-sm">Cerrar</button>
+            </div>
+            <div id="pos-alt-contenido"></div>
+        </section>
+
+        <section class="card table-card">
+            <div class="table-card-header">
+                <h2>Carrito de venta</h2>
+                <button type="button" id="pos-vaciar-btn" class="btn btn-outline btn-sm">Vaciar carrito</button>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th class="num">Precio</th>
+                            <th class="num">IVA</th>
+                            <th class="num">Cant.</th>
+                            {% if puede_descuento %}
+                            <th class="num">Desc. línea</th>
+                            {% endif %}
+                            <th class="num">Importe</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="pos-carrito-body">
+                        <tr>
+                            <td colspan="{{ 7 if puede_descuento else 6 }}" class="empty-block">
+                                <p class="empty-state">Escanea un código de barras o busca un producto para agregarlo al carrito.</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="pos-receta-panel" class="card pos-receta-card hidden">
+            <h2 class="card-title">Datos obligatorios de receta médica</h2>
+            <p id="pos-receta-aviso" class="page-subtitle"></p>
+            <div id="pos-controlado-bloqueo" class="alert alert-danger hidden">
+                El carrito contiene medicamentos controlados. Solo un usuario con rol FARMACEUTICO puede completar esta venta.
+            </div>
+            <div class="form-grid section-mini-spacer">
+                <div class="form-group">
+                    <label for="receta-folio">Folio de receta *</label>
+                    <input type="text" id="receta-folio" maxlength="60" placeholder="Ej. REC-2026-001">
+                </div>
+                <div class="form-group">
+                    <label for="receta-fecha">Fecha de emisión *</label>
+                    <input type="date" id="receta-fecha">
+                </div>
+                <div class="form-group">
+                    <label for="receta-medico">Nombre del médico *</label>
+                    <input type="text" id="receta-medico" maxlength="150" placeholder="Dr. / Dra.">
+                </div>
+                <div class="form-group">
+                    <label for="receta-cedula">Cédula profesional *</label>
+                    <input type="text" id="receta-cedula" maxlength="30" placeholder="Ej. 7845123">
+                </div>
+                <div class="form-group">
+                    <label for="receta-institucion">Institución / Consultorio *</label>
+                    <input type="text" id="receta-institucion" maxlength="150" placeholder="Ej. IMSS / Consultorio particular">
+                </div>
+                <div class="form-group">
+                    <label for="receta-paciente">Nombre del paciente *</label>
+                    <input type="text" id="receta-paciente" maxlength="150">
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <aside class="pos-sidebar">
+        <section class="card pos-checkout-card">
+            <h2 class="card-title">Resumen y cobro</h2>
+
+            <div class="form-group">
+                <label for="pos-turno-select">Turno de caja</label>
+                <select id="pos-turno-select" {% if not turnos_abiertos %}disabled{% endif %}>
+                    {% if turnos_abiertos %}
+                    {% for t in turnos_abiertos %}
+                    <option value="{{ t.id }}">{{ t.folio }} - {{ t.caja_nombre }} ({{ t.username }})</option>
+                    {% endfor %}
+                    {% else %}
+                    <option value="">Sin turno abierto</option>
+                    {% endif %}
+                </select>
+            </div>
+
+            <div class="form-group section-mini-spacer">
+                <label for="pos-cliente-select">Cliente (opcional / obligatorio para crédito)</label>
+                <select id="pos-cliente-select">
+                    <option value="">Público general (sin asignar)</option>
+                    {% for c in clientes %}
+                    <option
+                        value="{{ c.id }}"
+                        data-credito-activo="{{ c.credito_activo }}"
+                        data-disponible="{{ '%.2f'|format(c.credito_disponible) }}"
+                    >
+                        {{ c.nombre_completo }}{% if c.credito_activo %} [Crédito disp: ${{ "%.2f"|format(c.credito_disponible) }}]{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            {% if puede_descuento %}
+            <div class="form-group section-mini-spacer">
+                <label for="pos-descuento-global">Descuento global (MXN)</label>
+                <input type="number" id="pos-descuento-global" min="0" step="0.01" value="0.00">
+            </div>
+            {% endif %}
+
+            <dl class="detail-list pos-totals">
+                <div class="detail-row">
+                    <dt>Subtotal</dt>
+                    <dd id="pos-subtotal" class="mono">$0.00</dd>
+                </div>
+                <div class="detail-row">
+                    <dt>Descuento</dt>
+                    <dd id="pos-descuento" class="mono">-$0.00</dd>
+                </div>
+                <div class="detail-row">
+                    <dt>IVA</dt>
+                    <dd id="pos-iva" class="mono">$0.00</dd>
+                </div>
+                <div class="detail-row pos-total-row">
+                    <dt>Total a cobrar</dt>
+                    <dd id="pos-total" class="mono">$0.00</dd>
+                </div>
+            </dl>
+
+            <div class="form-group section-mini-spacer">
+                <label for="pos-forma-pago">Forma de pago</label>
+                <select id="pos-forma-pago">
+                    <option value="EFECTIVO">Efectivo</option>
+                    <option value="TARJETA">Tarjeta</option>
+                    <option value="TRANSFERENCIA">Transferencia</option>
+                    <option value="CREDITO">Crédito de cadena</option>
+                </select>
+            </div>
+
+            <div id="pos-efectivo-group" class="form-group section-mini-spacer">
+                <label for="pos-monto-recibido">Monto recibido (MXN)</label>
+                <input type="number" id="pos-monto-recibido" min="0" step="0.01" placeholder="0.00">
+                <div class="pos-cambio-row">
+                    <span>Cambio:</span>
+                    <strong id="pos-cambio" class="mono">$0.00</strong>
+                </div>
+            </div>
+
+            <button
+                type="button"
+                id="pos-cobrar-btn"
+                class="btn btn-primary btn-block section-mini-spacer"
+                {% if not turno_activo %}disabled{% endif %}
+            >
+                Cobrar venta (F4)
+            </button>
+        </section>
+    </aside>
+</div>
+
+<script src="{{ url_for('static', filename='js/pos.js') }}"></script>
+{% endblock %}

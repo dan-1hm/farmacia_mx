@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Recetas médicas | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Control sanitario &middot; {{ 'Todas las sucursales' if sucursal_filtro_id == 'todas' else g.sucursal_activa.clave }}</p>
+        <h1>Recetas médicas</h1>
+        <p class="page-subtitle">Historial de recetas surtidas y retenidas vinculadas a ventas.</p>
+    </div>
+    <div class="action-group">
+        {% if puede_ver_controlados %}
+        <a href="{{ url_for('recetas.controlados') }}" class="btn btn-primary">Libro de controlados</a>
+        {% endif %}
+        <a href="{{ url_for('pos.index') }}" class="btn btn-outline">Ir al POS</a>
+    </div>
+</section>
+
+<form method="GET" action="{{ url_for('recetas.listar') }}" class="filter-bar card">
+    {% if es_matriz and sucursales %}
+    <div class="filter-group">
+        <label for="rec-suc">Sucursal</label>
+        <select id="rec-suc" name="sucursal_id">
+            <option value="todas" {% if sucursal_filtro_id == 'todas' %}selected{% endif %}>Todas las sucursales</option>
+            {% for s in sucursales %}
+            <option value="{{ s.id }}" {% if sucursal_filtro_id == s.id %}selected{% endif %}>{{ s.clave }} - {{ s.nombre }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+
+    <div class="filter-group">
+        <label for="rec-tipo">Tipo</label>
+        <select id="rec-tipo" name="tipo">
+            <option value="todos" {% if tipo == 'todos' %}selected{% endif %}>Todas</option>
+            <option value="retenidas" {% if tipo == 'retenidas' %}selected{% endif %}>Solo retenidas</option>
+            <option value="surtidas" {% if tipo == 'surtidas' %}selected{% endif %}>Solo surtidas</option>
+        </select>
+    </div>
+
+    <div class="filter-group">
+        <label for="rec-cedula">Cédula del médico</label>
+        <input type="text" id="rec-cedula" name="cedula" value="{{ cedula }}" placeholder="Ej. 7845123">
+    </div>
+
+    <div class="filter-group filter-date">
+        <label for="rec-ini">Emisión desde</label>
+        <input type="date" id="rec-ini" name="fecha_inicio" value="{{ fecha_inicio }}">
+    </div>
+
+    <div class="filter-group filter-date">
+        <label for="rec-fin">Emisión hasta</label>
+        <input type="date" id="rec-fin" name="fecha_fin" value="{{ fecha_fin }}">
+    </div>
+
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+        <a href="{{ url_for('recetas.listar') }}" class="btn btn-outline btn-sm">Limpiar</a>
+    </div>
+</form>
+
+<section class="card table-card">
+    {% if recetas %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Sucursal</th>
+                    <th>Folio receta</th>
+                    <th>Emisión</th>
+                    <th>Médico / Cédula</th>
+                    <th>Paciente</th>
+                    <th>Medicamentos / Lotes</th>
+                    <th>Estado</th>
+                    <th>Venta</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in recetas %}
+                <tr>
+                    <td class="nowrap"><span class="badge badge-neutral">{{ r.sucursal_clave }}</span></td>
+                    <td class="mono nowrap"><strong>{{ r.folio_receta }}</strong></td>
+                    <td class="mono nowrap">{{ r.fecha_emision }}</td>
+                    <td>
+                        <strong>{{ r.nombre_medico }}</strong>
+                        <div class="cell-sub">Céd. <span class="mono">{{ r.cedula_profesional }}</span> &middot; {{ r.institucion }}</div>
+                    </td>
+                    <td>{{ r.nombre_paciente }}</td>
+                    <td class="detail-cell">{{ r.medicamentos or '-' }}</td>
+                    <td class="nowrap">
+                        {% if r.estado == 'RETENIDA' %}
+                        <span class="badge badge-warning">RETENIDA</span>
+                        {% elif r.estado == 'CANCELADA' %}
+                        <span class="badge badge-danger">CANCELADA</span>
+                        {% else %}
+                        <span class="badge badge-success">SURTIDA</span>
+                        {% endif %}
+                    </td>
+                    <td class="nowrap">
+                        <a href="{{ url_for('pos.ticket', venta_id=r.venta_id) }}" class="mono">
+                            {{ r.venta_folio }}
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No hay recetas registradas para los filtros seleccionados.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

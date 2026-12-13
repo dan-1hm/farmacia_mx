@@ -878,3 +878,95 @@ def api_buscar():
         for r in rows
     ]
     return jsonify(resultados)
+
+
+@catalogo_bp.route("/api/alternativas/<int:producto_id>", methods=["GET"])
+@login_required
+@requiere_sucursal_activa
+def api_alternativas(producto_id: int):
+    producto = query_one(
+        """
+        SELECT id, nombre_comercial, sustancia_activa, concentracion
+        FROM productos
+        WHERE id = %s AND activo = 1
+        LIMIT 1
+        """,
+        (producto_id,),
+    )
+    if producto is None:
+        return jsonify({"error": "Producto no encontrado"}), 404
+
+    sustitutos = query_all(
+        """
+        SELECT
+            p.id,
+            p.codigo_barras,
+            p.nombre_comercial,
+            p.presentacion,
+            p.tipo_origen,
+            p.control_sanitario,
+            p.tasa_iva,
+            COALESCE(ps.precio_venta, p.precio_venta_base) AS precio_venta_vigente,
+            COALESCE(SUM(CASE WHEN l.fecha_caducidad >= CURDATE() AND l.activo = 1 THEN l.cantidad_actual ELSE 0 END), 0) AS stock_disponible
+        FROM productos p
+        LEFT JOIN precios_sucursal ps
+            ON ps.producto_id = p.id AND ps.sucursal_id = %s AND ps.activo = 1
+        LEFT JOIN lotes l
+            ON l.producto_id = p.id AND l.sucursal_id = %s
+        WHERE p.activo = 1
+          AND p.id <> %s
+          AND p.sustancia_activa = %s
+          AND p.concentracion = %s
+        GROUP BY
+            p.id, p.codigo_barras, p.nombre_comercial, p.presentacion,
+            p.tipo_origen, p.control_sanitario, p.tasa_iva,
+            ps.precio_venta, p.precio_venta_base
+        ORDER BY precio_venta_vigente ASC
+        """,
+        (
+            g.sucursal_activa_id,
+            g.sucursal_activa_id,
+            producto_id,
+            producto["sustancia_activa"],
+            producto["concentracion"],
+        ),
+    )
+
+    otras_sucursales = query_all(
+        """
+        SELECT sucursal_clave, sucursal_nombre, stock_disponible, precio_venta_vigente
+        FROM v_existencias_por_sucursal
+        WHERE producto_id = %s AND sucursal_id <> %s AND stock_disponible > 0
+        ORDER BY stock_disponible DESC
+        """,
+        (producto_id, g.sucursal_activa_id),
+    )
+
+    return jsonify(
+        {
+            "producto": producto["nombre_comercial"],
+            "sustitutos": [
+                {
+                    "id": s["id"],
+                    "codigo_barras": s["codigo_barras"],
+                    "nombre_comercial": s["nombre_comercial"],
+                    "presentacion": s["presentacion"],
+                    "tipo_origen": s["tipo_origen"],
+                    "control_sanitario": s["control_sanitario"],
+                    "tasa_iva": float(s["tasa_iva"]),
+                    "precio_venta_vigente": float(s["precio_venta_vigente"]),
+                    "stock_disponible": int(s["stock_disponible"]),
+                }
+                for s in sustitutos
+            ],
+            "otras_sucursales": [
+                {
+                    "sucursal_clave": o["sucursal_clave"],
+                    "sucursal_nombre": o["sucursal_nombre"],
+                    "stock_disponible": int(o["stock_disponible"]),
+                    "precio_venta_vigente": float(o["precio_venta_vigente"]),
+                }
+                for o in otras_sucursales
+            ],
+        }
+    )

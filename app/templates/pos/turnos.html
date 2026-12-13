@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}Turnos y corte de caja | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Control de caja &middot; {{ g.sucursal_activa.clave }}</p>
+        <h1>Turnos y corte de caja</h1>
+        <p class="page-subtitle">Apertura de turno, retiros de efectivo y cierre con arqueo en {{ g.sucursal_activa.nombre }}.</p>
+    </div>
+    <a href="{{ url_for('pos.index') }}" class="btn btn-primary">Ir al POS</a>
+</section>
+
+<section class="card form-card section-bottom-spacer">
+    <h2 class="card-title">Abrir nuevo turno de caja</h2>
+    <form method="POST" action="{{ url_for('pos.turnos') }}" class="entity-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="accion" value="abrir">
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="abrir-caja">Caja *</label>
+                <select id="abrir-caja" name="caja_id" required>
+                    {% for c in cajas %}
+                    <option value="{{ c.id }}" {% if c.id in cajas_abiertas_ids %}disabled{% endif %}>
+                        {{ c.nombre }}{% if c.id in cajas_abiertas_ids %} (Con turno abierto){% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="abrir-fondo">Fondo inicial (MXN) *</label>
+                <input type="number" id="abrir-fondo" name="fondo_inicial" min="0" step="0.01" value="1000.00" required>
+            </div>
+            <div class="form-group form-span-2">
+                <label for="abrir-obs">Observaciones de apertura</label>
+                <input type="text" id="abrir-obs" name="observaciones" maxlength="255" placeholder="Opcional">
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Abrir turno</button>
+        </div>
+    </form>
+</section>
+
+<section class="section-spacer">
+    <h2 class="section-heading">Turnos abiertos en {{ g.sucursal_activa.clave }}</h2>
+    {% if turnos_abiertos %}
+    <div class="turnos-stack">
+        {% for t in turnos_abiertos %}
+        <article class="card">
+            <div class="page-header">
+                <div>
+                    <p class="eyebrow">{{ t.caja_nombre }} &middot; {{ t.username }}</p>
+                    <h3 class="mono" style="margin: 0.15rem 0 0;">{{ t.folio }}</h3>
+                    <p class="page-subtitle">Abierto el {{ t.fecha_apertura.strftime('%d/%m/%Y %H:%M') if t.fecha_apertura else '-' }}</p>
+                </div>
+                <span class="badge badge-success">ABIERTO</span>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="card kpi-card kpi-primary">
+                    <span class="kpi-label">Fondo inicial</span>
+                    <strong class="kpi-value mono">${{ "%.2f"|format(t.fondo_inicial) }}</strong>
+                </div>
+                <div class="card kpi-card kpi-primary">
+                    <span class="kpi-label">Ventas efectivo</span>
+                    <strong class="kpi-value mono">${{ "%.2f"|format(t.total_efectivo_esperado) }}</strong>
+                </div>
+                <div class="card kpi-card">
+                    <span class="kpi-label">Tarjeta / Transf.</span>
+                    <strong class="kpi-value mono">${{ "%.2f"|format(t.total_tarjeta_esperado + t.total_transferencia_esperado) }}</strong>
+                </div>
+                <div class="card kpi-card">
+                    <span class="kpi-label">Ventas crédito</span>
+                    <strong class="kpi-value mono">${{ "%.2f"|format(t.total_credito_esperado) }}</strong>
+                </div>
+                <div class="card kpi-card kpi-warning">
+                    <span class="kpi-label">Retiros</span>
+                    <strong class="kpi-value mono">-${{ "%.2f"|format(t.total_retiros) }}</strong>
+                </div>
+                <div class="card kpi-card kpi-danger">
+                    <span class="kpi-label">Efectivo esperado</span>
+                    <strong class="kpi-value mono">${{ "%.2f"|format(t.efectivo_en_caja_esperado) }}</strong>
+                </div>
+            </div>
+
+            <div class="info-grid">
+                <form method="POST" action="{{ url_for('pos.turnos') }}" class="card entity-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="accion" value="retiro">
+                    <input type="hidden" name="turno_caja_id" value="{{ t.id }}">
+                    <h4 class="card-title">Registrar retiro de caja</h4>
+                    <div class="form-group">
+                        <label for="retiro-monto-{{ t.id }}">Monto a retirar (MXN) *</label>
+                        <input type="number" id="retiro-monto-{{ t.id }}" name="monto" min="0.01" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="retiro-motivo-{{ t.id }}">Motivo *</label>
+                        <input type="text" id="retiro-motivo-{{ t.id }}" name="motivo" maxlength="200" placeholder="Ej. Resguardo en caja fuerte" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-outline btn-sm">Registrar retiro</button>
+                    </div>
+                </form>
+
+                <form method="POST" action="{{ url_for('pos.turnos') }}" class="card entity-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="accion" value="cerrar">
+                    <input type="hidden" name="turno_caja_id" value="{{ t.id }}">
+                    <h4 class="card-title">Cerrar turno (Corte de caja)</h4>
+                    <div class="form-group">
+                        <label for="cierre-contado-{{ t.id }}">Efectivo contado en caja (MXN) *</label>
+                        <input type="number" id="cierre-contado-{{ t.id }}" name="efectivo_contado" min="0" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cierre-obs-{{ t.id }}">Observaciones de cierre</label>
+                        <input type="text" id="cierre-obs-{{ t.id }}" name="observaciones" maxlength="255" placeholder="Notas del arqueo">
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-sm">Cerrar turno y guardar corte</button>
+                    </div>
+                </form>
+            </div>
+
+            {% if t.retiros %}
+            <div class="section-mini-spacer">
+                <h4 class="section-heading">Retiros registrados en este turno</h4>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Usuario</th>
+                                <th>Motivo</th>
+                                <th class="num">Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in t.retiros %}
+                            <tr>
+                                <td class="mono nowrap">{{ r.fecha.strftime('%Y-%m-%d %H:%M') if r.fecha else '-' }}</td>
+                                <td class="mono">{{ r.username }}</td>
+                                <td>{{ r.motivo }}</td>
+                                <td class="num mono"><strong>${{ "%.2f"|format(r.monto) }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <section class="card empty-block">
+        <p class="empty-state">No hay turnos abiertos en {{ g.sucursal_activa.clave }}.</p>
+    </section>
+    {% endif %}
+</section>
+
+<section class="section-spacer">
+    <h2 class="section-heading">Historial de cortes cerrados</h2>
+    <div class="card table-card">
+        {% if turnos_cerrados %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Folio</th>
+                        <th>Caja / Cajero</th>
+                        <th>Cierre</th>
+                        <th class="num">Fondo</th>
+                        <th class="num">Efectivo</th>
+                        <th class="num">Retiros</th>
+                        <th class="num">Contado</th>
+                        <th class="num">Diferencia</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tc in turnos_cerrados %}
+                    <tr>
+                        <td class="mono nowrap"><strong>{{ tc.folio }}</strong></td>
+                        <td>
+                            {{ tc.caja_nombre }}
+                            <div class="cell-sub mono">{{ tc.username }}</div>
+                        </td>
+                        <td class="mono nowrap">{{ tc.fecha_cierre.strftime('%Y-%m-%d %H:%M') if tc.fecha_cierre else '-' }}</td>
+                        <td class="num mono">${{ "%.2f"|format(tc.fondo_inicial) }}</td>
+                        <td class="num mono">${{ "%.2f"|format(tc.total_efectivo_esperado) }}</td>
+                        <td class="num mono">${{ "%.2f"|format(tc.total_retiros) }}</td>
+                        <td class="num mono">${{ "%.2f"|format(tc.efectivo_contado or 0) }}</td>
+                        <td class="num mono">
+                            {% if tc.diferencia is not none and tc.diferencia|float < 0 %}
+                            <span class="badge badge-danger">${{ "%.2f"|format(tc.diferencia) }}</span>
+                            {% elif tc.diferencia is not none and tc.diferencia|float > 0 %}
+                            <span class="badge badge-warning">+${{ "%.2f"|format(tc.diferencia) }}</span>
+                            {% else %}
+                            <span class="badge badge-success">$0.00</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-block">
+            <p class="empty-state">Todavía no hay cortes cerrados en esta sucursal.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

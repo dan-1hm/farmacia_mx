@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Historial de ventas | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Punto de venta &middot; {{ g.sucursal_activa.clave }}</p>
+        <h1>Historial de ventas</h1>
+        <p class="page-subtitle">Ventas registradas en {{ g.sucursal_activa.nombre }}.</p>
+    </div>
+    <div class="action-group">
+        <a href="{{ url_for('pos.index') }}" class="btn btn-primary">Ir al POS</a>
+        <a href="{{ url_for('pos.turnos') }}" class="btn btn-outline">Turnos y corte</a>
+    </div>
+</section>
+
+<form method="GET" action="{{ url_for('pos.ventas_listar') }}" class="filter-bar card">
+    <div class="filter-group">
+        <label for="v-folio">Folio</label>
+        <input type="text" id="v-folio" name="folio" value="{{ folio_q }}" placeholder="Ej. SUC01-000001">
+    </div>
+    <div class="filter-group">
+        <label for="v-pago">Forma de pago</label>
+        <select id="v-pago" name="forma_pago">
+            <option value="">Todas</option>
+            <option value="EFECTIVO" {% if forma_pago == 'EFECTIVO' %}selected{% endif %}>Efectivo</option>
+            <option value="TARJETA" {% if forma_pago == 'TARJETA' %}selected{% endif %}>Tarjeta</option>
+            <option value="TRANSFERENCIA" {% if forma_pago == 'TRANSFERENCIA' %}selected{% endif %}>Transferencia</option>
+            <option value="CREDITO" {% if forma_pago == 'CREDITO' %}selected{% endif %}>Crédito</option>
+        </select>
+    </div>
+    <div class="filter-group">
+        <label for="v-estado">Estado</label>
+        <select id="v-estado" name="estado">
+            <option value="">Todos</option>
+            <option value="COMPLETADA" {% if estado == 'COMPLETADA' %}selected{% endif %}>Completada</option>
+            <option value="DEVOLUCION_PARCIAL" {% if estado == 'DEVOLUCION_PARCIAL' %}selected{% endif %}>Devolución parcial</option>
+            <option value="CANCELADA" {% if estado == 'CANCELADA' %}selected{% endif %}>Cancelada</option>
+        </select>
+    </div>
+    <div class="filter-group filter-date">
+        <label for="v-ini">Desde</label>
+        <input type="date" id="v-ini" name="fecha_inicio" value="{{ fecha_inicio }}">
+    </div>
+    <div class="filter-group filter-date">
+        <label for="v-fin">Hasta</label>
+        <input type="date" id="v-fin" name="fecha_fin" value="{{ fecha_fin }}">
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+        <a href="{{ url_for('pos.ventas_listar') }}" class="btn btn-outline btn-sm">Limpiar</a>
+    </div>
+</form>
+
+<section class="card table-card">
+    {% if ventas %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Folio</th>
+                    <th>Fecha</th>
+                    <th>Cajero</th>
+                    <th>Cliente</th>
+                    <th>Pago</th>
+                    <th class="num">Total</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in ventas %}
+                <tr>
+                    <td class="mono nowrap"><strong>{{ v.folio }}</strong></td>
+                    <td class="mono nowrap">{{ v.fecha.strftime('%Y-%m-%d %H:%M') if v.fecha else '-' }}</td>
+                    <td class="mono">{{ v.cajero_username }}</td>
+                    <td>{{ v.cliente_nombre or 'Público general' }}</td>
+                    <td class="nowrap"><span class="badge badge-neutral">{{ v.forma_pago }}</span></td>
+                    <td class="num mono nowrap"><strong>${{ "%.2f"|format(v.total) }}</strong></td>
+                    <td class="nowrap">
+                        {% if v.estado == 'COMPLETADA' %}
+                        <span class="badge badge-success">COMPLETADA</span>
+                        {% elif v.estado == 'DEVOLUCION_PARCIAL' %}
+                        <span class="badge badge-warning">DEV. PARCIAL</span>
+                        {% else %}
+                        <span class="badge badge-danger">CANCELADA</span>
+                        {% endif %}
+                    </td>
+                    <td class="nowrap">
+                        <div class="table-actions">
+                            <a href="{{ url_for('pos.ticket', venta_id=v.id) }}" class="btn btn-outline btn-sm">Ticket</a>
+                            {% if puede_cancelar and v.estado != 'CANCELADA' %}
+                            <a href="{{ url_for('pos.venta_devolver', venta_id=v.id) }}" class="btn btn-outline btn-sm">
+                                Cancelar / Devolver
+                            </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No hay ventas registradas para los filtros seleccionados.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

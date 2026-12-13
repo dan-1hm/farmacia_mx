@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Libro de medicamentos controlados | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">COFEPRIS &middot; Grupos I, II y III</p>
+        <h1>Libro de medicamentos controlados</h1>
+        <p class="page-subtitle">Control de entradas, salidas, saldo y responsable sanitario.</p>
+    </div>
+    <div class="action-group">
+        <a
+            href="{{ url_for('recetas.controlados_exportar_csv', sucursal_id=request.args.get('sucursal_id', ''), producto_id=request.args.get('producto_id', ''), fecha_inicio=fecha_inicio, fecha_fin=fecha_fin) }}"
+            class="btn btn-primary"
+        >
+            Exportar CSV
+        </a>
+        <a href="{{ url_for('recetas.listar') }}" class="btn btn-outline">Ver recetas</a>
+    </div>
+</section>
+
+<form method="GET" action="{{ url_for('recetas.controlados') }}" class="filter-bar card">
+    {% if es_matriz and sucursales %}
+    <div class="filter-group">
+        <label for="ctrl-suc">Sucursal</label>
+        <select id="ctrl-suc" name="sucursal_id">
+            <option value="todas" {% if sucursal_filtro_id == 'todas' %}selected{% endif %}>Todas las sucursales</option>
+            {% for s in sucursales %}
+            <option value="{{ s.id }}" {% if sucursal_filtro_id == s.id %}selected{% endif %}>{{ s.clave }} - {{ s.nombre }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+
+    <div class="filter-group">
+        <label for="ctrl-prod">Medicamento controlado</label>
+        <select id="ctrl-prod" name="producto_id">
+            <option value="">Todos los controlados</option>
+            {% for p in productos_controlados %}
+            <option value="{{ p.id }}" {% if producto_filtro_id == p.id %}selected{% endif %}>
+                {{ p.nombre_comercial }} ({{ p.sustancia_activa }} {{ p.concentracion }})
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="filter-group filter-date">
+        <label for="ctrl-ini">Desde</label>
+        <input type="date" id="ctrl-ini" name="fecha_inicio" value="{{ fecha_inicio }}">
+    </div>
+
+    <div class="filter-group filter-date">
+        <label for="ctrl-fin">Hasta</label>
+        <input type="date" id="ctrl-fin" name="fecha_fin" value="{{ fecha_fin }}">
+    </div>
+
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+        <a href="{{ url_for('recetas.controlados') }}" class="btn btn-outline btn-sm">Limpiar</a>
+    </div>
+</form>
+
+<section class="card table-card">
+    {% if registros %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Sucursal</th>
+                    <th>Producto / Lote</th>
+                    <th>Movimiento</th>
+                    <th class="num">Cant.</th>
+                    <th class="num">Anterior &rarr; Saldo</th>
+                    <th>Receta / Médico</th>
+                    <th>Responsable sanitario</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reg in registros %}
+                <tr>
+                    <td class="mono nowrap">{{ reg.fecha.strftime('%Y-%m-%d %H:%M') if reg.fecha else '-' }}</td>
+                    <td class="nowrap"><span class="badge badge-neutral">{{ reg.sucursal_clave }}</span></td>
+                    <td>
+                        <strong>{{ reg.nombre_comercial }}</strong>
+                        <span class="badge badge-danger">{{ reg.control_sanitario }}</span>
+                        <div class="cell-sub mono">Lote {{ reg.numero_lote }} &middot; Cad. {{ reg.fecha_caducidad }}</div>
+                    </td>
+                    <td class="nowrap">
+                        <span class="badge {{ 'badge-success' if reg.tipo_movimiento.startswith('ENTRADA_') else 'badge-danger' }}">
+                            {{ reg.tipo_movimiento }}
+                        </span>
+                    </td>
+                    <td class="num mono"><strong>{{ reg.cantidad }}</strong></td>
+                    <td class="num mono nowrap">{{ reg.saldo_anterior }} &rarr; <strong>{{ reg.saldo_resultante }}</strong></td>
+                    <td>
+                        {% if reg.folio_receta %}
+                        <span class="mono"><strong>{{ reg.folio_receta }}</strong></span>
+                        <div class="cell-sub">{{ reg.nombre_medico }} (Céd. {{ reg.cedula_medico }})</div>
+                        {% else %}
+                        <span class="text-muted">{{ reg.observaciones or '-' }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ reg.responsable_nombre }}
+                        {% if reg.cedula_responsable %}
+                        <div class="cell-sub mono">Céd. {{ reg.cedula_responsable }}</div>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No existen movimientos en el libro de controlados para los filtros seleccionados.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

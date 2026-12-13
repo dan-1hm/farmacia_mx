@@ -50,6 +50,14 @@
                    class="nav-link {% if request.endpoint == 'auth.dashboard' %}active{% endif %}">
                     Inicio
                 </a>
+                <a href="{{ url_for('pos.index') }}"
+                   class="nav-link {% if request.endpoint in ['pos.index', 'pos.ventas_listar', 'pos.venta_devolver', 'pos.ticket'] %}active{% endif %}">
+                    POS
+                </a>
+                <a href="{{ url_for('pos.turnos') }}"
+                   class="nav-link {% if request.endpoint == 'pos.turnos' %}active{% endif %}">
+                    Turnos
+                </a>
                 <a href="{{ url_for('catalogo.listar') }}"
                    class="nav-link {% if request.endpoint and request.endpoint.startswith('catalogo.') %}active{% endif %}">
                     Catálogo
@@ -57,6 +65,10 @@
                 <a href="{{ url_for('inventario.listar') }}"
                    class="nav-link {% if request.endpoint and request.endpoint.startswith('inventario.') %}active{% endif %}">
                     Inventario
+                </a>
+                <a href="{{ url_for('recetas.listar') }}"
+                   class="nav-link {% if request.endpoint and request.endpoint.startswith('recetas.') %}active{% endif %}">
+                    Recetas
                 </a>
                 {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL'] %}
                 <a href="{{ url_for('sucursales.listar') }}"

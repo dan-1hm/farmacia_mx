@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Devolución / Cancelación {{ venta.folio }} | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Autorización de devolución &middot; {{ g.sucursal_activa.clave }}</p>
+        <h1>Cancelar o devolver venta {{ venta.folio }}</h1>
+        <p class="page-subtitle">
+            Las unidades devueltas regresan exactamente al lote original con registro en Kardex y bitácora.
+        </p>
+    </div>
+    <a href="{{ url_for('pos.ventas_listar') }}" class="btn btn-outline">Volver al historial</a>
+</section>
+
+<section class="card section-bottom-spacer">
+    <dl class="detail-list">
+        <div class="detail-row">
+            <dt>Folio / Estado</dt>
+            <dd><strong class="mono">{{ venta.folio }}</strong> &middot; <span class="badge badge-primary">{{ venta.estado }}</span></dd>
+        </div>
+        <div class="detail-row">
+            <dt>Forma de pago / Total</dt>
+            <dd>{{ venta.forma_pago }} &middot; <strong class="mono">${{ "%.2f"|format(venta.total) }}</strong></dd>
+        </div>
+        <div class="detail-row">
+            <dt>Cajero / Cliente</dt>
+            <dd>{{ venta.cajero_nombre }} / {{ venta.cliente_nombre or 'Público general' }}</dd>
+        </div>
+    </dl>
+</section>
+
+<form method="POST" class="card entity-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+        <label for="modo">Tipo de operación *</label>
+        <select id="modo" name="modo">
+            <option value="total">Cancelación total (devolver todas las unidades pendientes)</option>
+            <option value="parcial">Devolución parcial (indicar cantidades por línea)</option>
+        </select>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Lote original</th>
+                    <th class="num">Vendidas</th>
+                    <th class="num">Ya devueltas</th>
+                    <th class="num">Disponibles p/devolver</th>
+                    <th>Cant. a devolver (si es parcial)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in detalles %}
+                <tr>
+                    <td><strong>{{ d.nombre_comercial }}</strong></td>
+                    <td class="mono">{{ d.numero_lote }}</td>
+                    <td class="num mono">{{ d.cantidad }}</td>
+                    <td class="num mono">{{ d.cantidad_devuelta }}</td>
+                    <td class="num mono"><strong>{{ d.pendiente_devolver }}</strong></td>
+                    <td>
+                        <input
+                            type="number"
+                            name="devolver_{{ d.id }}"
+                            min="0"
+                            max="{{ d.pendiente_devolver }}"
+                            value="0"
+                            class="table-input table-input-num"
+                        >
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="form-group">
+        <label for="motivo">Motivo obligatorio *</label>
+        <input
+            type="text"
+            id="motivo"
+            name="motivo"
+            maxlength="255"
+            placeholder="Ej. Error de captura en mostrador / Devolución solicitada por cliente"
+            required
+            autofocus
+        >
+    </div>
+
+    <div class="form-actions">
+        <a href="{{ url_for('pos.ventas_listar') }}" class="btn btn-outline">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Confirmar operación</button>
+    </div>
+</form>
+{% endblock %}
