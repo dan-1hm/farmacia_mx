@@ -1,6 +1,22 @@
-.venv/
-__pycache__/
-*.py[cod]
+# Entorno y secretos
 .env
+
+# Entornos virtuales Python
+.venv/
+venv/
+
+# Cache y bytecode Python
+__pycache__/
+*.pyc
+*.py[cod]
+
+# Respaldos de base de datos
 backups/
+*.sql.gz
+
+# Pruebas y cache
 .pytest_cache/
+
+# Editores / IDEs
+.vscode/
+.idea/
