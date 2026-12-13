@@ -50,6 +50,14 @@
                    class="nav-link {% if request.endpoint == 'auth.dashboard' %}active{% endif %}">
                     Inicio
                 </a>
+                <a href="{{ url_for('catalogo.listar') }}"
+                   class="nav-link {% if request.endpoint and request.endpoint.startswith('catalogo.') %}active{% endif %}">
+                    Catálogo
+                </a>
+                <a href="{{ url_for('inventario.listar') }}"
+                   class="nav-link {% if request.endpoint and request.endpoint.startswith('inventario.') %}active{% endif %}">
+                    Inventario
+                </a>
                 {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL'] %}
                 <a href="{{ url_for('sucursales.listar') }}"
                    class="nav-link {% if request.endpoint and request.endpoint.startswith('sucursales.') and request.endpoint != 'sucursales.seleccionar' %}active{% endif %}">

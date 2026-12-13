@@ -116,10 +116,14 @@ def create_app(config_object=None):
         return render_template("errors/403.html"), 403
 
     from app.auth import auth_bp
+    from app.catalogo import catalogo_bp
+    from app.inventario import inventario_bp
     from app.sucursales import sucursales_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(sucursales_bp)
+    app.register_blueprint(catalogo_bp)
+    app.register_blueprint(inventario_bp)
 
     @app.cli.command("seed-passwords")
     def seed_passwords_command():

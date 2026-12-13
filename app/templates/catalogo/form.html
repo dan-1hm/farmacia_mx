@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Nuevo producto' if modo == 'nuevo' else 'Editar producto' }} | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Catálogo global</p>
+        <h1>{{ 'Nuevo producto' if modo == 'nuevo' else 'Editar producto' }}</h1>
+        <p class="page-subtitle">
+            {% if modo == 'nuevo' %}
+            Al crear el producto se inicializará automáticamente su configuración en todas las sucursales activas.
+            {% else %}
+            Los cambios de precio base quedan registrados en la bitácora de auditoría.
+            {% endif %}
+        </p>
+    </div>
+    <a href="{{ url_for('catalogo.listar') }}" class="btn btn-outline">Volver al catálogo</a>
+</section>
+
+<section class="card form-card">
+    <form method="POST" class="entity-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="codigo_barras">Código de barras *</label>
+                <input
+                    type="text"
+                    id="codigo_barras"
+                    name="codigo_barras"
+                    maxlength="50"
+                    value="{{ producto.codigo_barras or '' }}"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="nombre_comercial">Nombre comercial *</label>
+                <input
+                    type="text"
+                    id="nombre_comercial"
+                    name="nombre_comercial"
+                    maxlength="180"
+                    value="{{ producto.nombre_comercial or '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="sustancia_activa">Sustancia activa *</label>
+                <input
+                    type="text"
+                    id="sustancia_activa"
+                    name="sustancia_activa"
+                    maxlength="180"
+                    value="{{ producto.sustancia_activa or '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="concentracion">Concentración *</label>
+                <input
+                    type="text"
+                    id="concentracion"
+                    name="concentracion"
+                    maxlength="80"
+                    value="{{ producto.concentracion or '' }}"
+                    placeholder="Ej. 500 mg"
+                    required
+                >
+            </div>
+
+            <div class="form-group form-span-2">
+                <label for="presentacion">Presentación *</label>
+                <input
+                    type="text"
+                    id="presentacion"
+                    name="presentacion"
+                    maxlength="100"
+                    value="{{ producto.presentacion or '' }}"
+                    placeholder="Ej. Caja c/20 tabletas"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="laboratorio_id">Laboratorio *</label>
+                <select id="laboratorio_id" name="laboratorio_id" required>
+                    {% for lab in laboratorios %}
+                    <option value="{{ lab.id }}" {% if producto.laboratorio_id|string == lab.id|string %}selected{% endif %}>
+                        {{ lab.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="categoria_id">Categoría *</label>
+                <select id="categoria_id" name="categoria_id" required>
+                    {% for cat in categorias %}
+                    <option value="{{ cat.id }}" {% if producto.categoria_id|string == cat.id|string %}selected{% endif %}>
+                        {{ cat.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="tipo_origen">Tipo de origen *</label>
+                <select id="tipo_origen" name="tipo_origen" required>
+                    {% for clave, etiqueta in tipos_origen %}
+                    <option value="{{ clave }}" {% if producto.tipo_origen == clave %}selected{% endif %}>
+                        {{ etiqueta }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="control_sanitario">Control sanitario *</label>
+                <select id="control_sanitario" name="control_sanitario" required>
+                    {% for clave, etiqueta in controles %}
+                    <option value="{{ clave }}" {% if producto.control_sanitario == clave %}selected{% endif %}>
+                        {{ etiqueta }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="precio_compra_base">Precio de compra base (MXN) *</label>
+                <input
+                    type="number"
+                    id="precio_compra_base"
+                    name="precio_compra_base"
+                    step="0.01"
+                    min="0"
+                    value="{{ producto.precio_compra_base }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="precio_venta_base">Precio de venta base (MXN) *</label>
+                <input
+                    type="number"
+                    id="precio_venta_base"
+                    name="precio_venta_base"
+                    step="0.01"
+                    min="0"
+                    value="{{ producto.precio_venta_base }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="tasa_iva">Tasa IVA *</label>
+                <select id="tasa_iva" name="tasa_iva" required>
+                    <option value="0.00" {% if producto.tasa_iva|float == 0 %}selected{% endif %}>0% (Medicamentos)</option>
+                    <option value="16.00" {% if producto.tasa_iva|float == 16 %}selected{% endif %}>16% (Insumos / Suplementos)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('catalogo.listar') }}" class="btn btn-outline">Cancelar</a>
+            <button type="submit" class="btn btn-primary">
+                {{ 'Crear producto' if modo == 'nuevo' else 'Guardar cambios' }}
+            </button>
+        </div>
+    </form>
+</section>
+{% endblock %}

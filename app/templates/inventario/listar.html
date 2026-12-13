@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Inventario por lotes | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Control FEFO &middot; {{ 'Todas las sucursales' if alcance == 'todas' else g.sucursal_activa.clave }}</p>
+        <h1>Inventario por lotes</h1>
+        <p class="page-subtitle">Existencias detalladas por lote y fecha de caducidad.</p>
+    </div>
+    <div class="action-group">
+        <a href="{{ url_for('inventario.alertas') }}" class="btn btn-outline">Alertas</a>
+        {% if puede_ver_movimientos %}
+        <a href="{{ url_for('inventario.movimientos') }}" class="btn btn-outline">Kardex / Mermas</a>
+        {% endif %}
+        {% if puede_operar %}
+        <a href="{{ url_for('inventario.conteo') }}" class="btn btn-outline">Conteo físico</a>
+        <a href="{{ url_for('inventario.entrada') }}" class="btn btn-primary">Entrada de lote</a>
+        {% endif %}
+    </div>
+</section>
+
+<form method="GET" action="{{ url_for('inventario.listar') }}" class="filter-bar card">
+    <div class="filter-group">
+        <label for="inv-q">Buscar producto o lote</label>
+        <input
+            type="text"
+            id="inv-q"
+            name="q"
+            value="{{ q }}"
+            placeholder="Código, nombre, sustancia o número de lote"
+        >
+    </div>
+
+    <div class="filter-group">
+        <label for="inv-estado">Estado del lote</label>
+        <select id="inv-estado" name="estado">
+            <option value="todos" {% if estado == 'todos' %}selected{% endif %}>Todos los lotes</option>
+            <option value="vigente" {% if estado == 'vigente' %}selected{% endif %}>Vigentes con stock</option>
+            <option value="30_dias" {% if estado == '30_dias' %}selected{% endif %}>Por caducar (hasta 30 días)</option>
+            <option value="60_dias" {% if estado == '60_dias' %}selected{% endif %}>Por caducar (31 a 60 días)</option>
+            <option value="90_dias" {% if estado == '90_dias' %}selected{% endif %}>Por caducar (61 a 90 días)</option>
+            <option value="caducado" {% if estado == 'caducado' %}selected{% endif %}>Caducados con stock</option>
+            <option value="sin_stock" {% if estado == 'sin_stock' %}selected{% endif %}>Sin stock (0)</option>
+        </select>
+    </div>
+
+    {% if es_matriz %}
+    <div class="filter-group">
+        <label for="inv-alcance">Alcance</label>
+        <select id="inv-alcance" name="alcance">
+            <option value="activa" {% if alcance == 'activa' %}selected{% endif %}>Solo sucursal activa ({{ g.sucursal_activa.clave }})</option>
+            <option value="todas" {% if alcance == 'todas' %}selected{% endif %}>Consolidado (todas las sucursales)</option>
+        </select>
+    </div>
+    {% endif %}
+
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+        {% if q or estado != 'todos' or alcance == 'todas' %}
+        <a href="{{ url_for('inventario.listar') }}" class="btn btn-outline btn-sm">Limpiar</a>
+        {% endif %}
+    </div>
+</form>
+
+<section class="card table-card">
+    {% if lotes %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    {% if alcance == 'todas' %}
+                    <th>Sucursal</th>
+                    {% endif %}
+                    <th>Producto</th>
+                    <th>Lote</th>
+                    <th>Caducidad</th>
+                    <th class="num">Días</th>
+                    <th class="num">Stock actual</th>
+                    {% if not es_cajero %}
+                    <th class="num">Costo unit.</th>
+                    {% endif %}
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in lotes %}
+                <tr>
+                    {% if alcance == 'todas' %}
+                    <td class="nowrap"><span class="badge badge-neutral">{{ l.sucursal_clave }}</span></td>
+                    {% endif %}
+                    <td>
+                        <a href="{{ url_for('catalogo.detalle', producto_id=l.producto_id) }}">
+                            <strong>{{ l.nombre_comercial }}</strong>
+                        </a>
+                        <div class="cell-sub"><span class="mono">{{ l.codigo_barras }}</span> &middot; {{ l.sustancia_activa }}</div>
+                    </td>
+                    <td class="mono nowrap"><strong>{{ l.numero_lote }}</strong></td>
+                    <td class="mono nowrap">{{ l.fecha_caducidad }}</td>
+                    <td class="num mono nowrap">{{ l.dias_restantes }}</td>
+                    <td class="num mono nowrap"><strong>{{ l.cantidad_actual }}</strong></td>
+                    {% if not es_cajero %}
+                    <td class="num mono nowrap">${{ "%.2f"|format(l.costo_unitario) }}</td>
+                    {% endif %}
+                    <td class="nowrap">
+                        {% if l.cantidad_actual == 0 %}
+                        <span class="badge badge-neutral">SIN STOCK</span>
+                        {% elif l.dias_restantes < 0 %}
+                        <span class="badge badge-danger">CADUCADO</span>
+                        {% elif l.dias_restantes <= 30 %}
+                        <span class="badge badge-danger">30 DÍAS</span>
+                        {% elif l.dias_restantes <= 60 %}
+                        <span class="badge badge-warning">60 DÍAS</span>
+                        {% elif l.dias_restantes <= 90 %}
+                        <span class="badge badge-primary">90 DÍAS</span>
+                        {% else %}
+                        <span class="badge badge-success">VIGENTE</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No hay lotes que coincidan con los filtros seleccionados.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

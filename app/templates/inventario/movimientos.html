@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Movimientos de inventario (Kardex) | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Trazabilidad Kardex &middot; {{ g.sucursal_activa.clave }}</p>
+        <h1>Movimientos de inventario</h1>
+        <p class="page-subtitle">Registro de mermas, bajas por caducidad, ajustes e historial de movimientos.</p>
+    </div>
+    <div class="action-group">
+        <a href="{{ url_for('inventario.listar') }}" class="btn btn-outline">Volver a inventario</a>
+    </div>
+</section>
+
+<section class="card form-card section-bottom-spacer">
+    <h2 class="card-title">Registrar merma, baja por caducidad o ajuste ({{ g.sucursal_activa.clave }})</h2>
+    <form method="POST" action="{{ url_for('inventario.movimientos') }}" class="entity-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+            <div class="form-group form-span-2">
+                <label for="mov-lote">Lote de la sucursal activa *</label>
+                <select id="mov-lote" name="lote_id" required>
+                    <option value="">Selecciona un lote...</option>
+                    {% for l in lotes_sucursal %}
+                    <option value="{{ l.id }}">
+                        {{ l.nombre_comercial }} | Lote {{ l.numero_lote }} | Cad. {{ l.fecha_caducidad }} | Stock: {{ l.cantidad_actual }}{% if l.dias_restantes < 0 %} [CADUCADO]{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="mov-tipo">Tipo de movimiento *</label>
+                <select id="mov-tipo" name="tipo" required>
+                    {% for clave, etiqueta in tipos_manuales %}
+                    <option value="{{ clave }}">{{ etiqueta }} ({{ clave }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="mov-cantidad">Cantidad *</label>
+                <input type="number" id="mov-cantidad" name="cantidad" min="1" required>
+            </div>
+
+            <div class="form-group form-span-2">
+                <label for="mov-motivo">Motivo obligatorio *</label>
+                <input
+                    type="text"
+                    id="mov-motivo"
+                    name="motivo"
+                    maxlength="255"
+                    placeholder="Ej. Empaque dañado en anaquel / Retiro de lote caducado"
+                    required
+                >
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Registrar movimiento</button>
+        </div>
+    </form>
+</section>
+
+<form method="GET" action="{{ url_for('inventario.movimientos') }}" class="filter-bar card">
+    {% if es_matriz and sucursales %}
+    <div class="filter-group">
+        <label for="k-suc">Sucursal</label>
+        <select id="k-suc" name="sucursal_id">
+            <option value="todas" {% if sucursal_filtro_id == 'todas' %}selected{% endif %}>Todas las sucursales</option>
+            {% for s in sucursales %}
+            <option value="{{ s.id }}" {% if sucursal_filtro_id == s.id %}selected{% endif %}>{{ s.clave }} - {{ s.nombre }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+
+    <div class="filter-group">
+        <label for="k-prod">Producto</label>
+        <select id="k-prod" name="producto_id">
+            <option value="">Todos los productos</option>
+            {% for p in productos %}
+            <option value="{{ p.id }}" {% if producto_filtro_id == p.id %}selected{% endif %}>{{ p.nombre_comercial }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="filter-group">
+        <label for="k-tipo">Tipo</label>
+        <select id="k-tipo" name="tipo">
+            <option value="">Todos los tipos</option>
+            {% for t in tipos_movimiento %}
+            <option value="{{ t }}" {% if tipo_filtro == t %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="filter-group filter-date">
+        <label for="k-ini">Desde</label>
+        <input type="date" id="k-ini" name="fecha_inicio" value="{{ fecha_inicio }}">
+    </div>
+
+    <div class="filter-group filter-date">
+        <label for="k-fin">Hasta</label>
+        <input type="date" id="k-fin" name="fecha_fin" value="{{ fecha_fin }}">
+    </div>
+
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+        <a href="{{ url_for('inventario.movimientos') }}" class="btn btn-outline btn-sm">Limpiar</a>
+    </div>
+</form>
+
+<section class="card table-card">
+    {% if historial %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Sucursal</th>
+                    <th>Producto / Lote</th>
+                    <th>Tipo</th>
+                    <th class="num">Cant.</th>
+                    <th class="num">Anterior &rarr; Nuevo</th>
+                    <th class="num">Costo</th>
+                    <th>Usuario</th>
+                    <th>Motivo</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in historial %}
+                <tr>
+                    <td class="mono nowrap">{{ m.fecha.strftime('%Y-%m-%d %H:%M') if m.fecha else '-' }}</td>
+                    <td class="nowrap"><span class="badge badge-neutral">{{ m.sucursal_clave }}</span></td>
+                    <td>
+                        <strong>{{ m.nombre_comercial }}</strong>
+                        <div class="cell-sub mono">{{ m.numero_lote }}</div>
+                    </td>
+                    <td class="nowrap">
+                        <span class="badge {{ 'badge-success' if m.tipo.startswith('ENTRADA_') else 'badge-danger' }}">
+                            {{ m.tipo }}
+                        </span>
+                    </td>
+                    <td class="num mono"><strong>{{ m.cantidad }}</strong></td>
+                    <td class="num mono nowrap">{{ m.stock_anterior }} &rarr; {{ m.stock_nuevo }}</td>
+                    <td class="num mono nowrap">${{ "%.2f"|format(m.costo_unitario) }}</td>
+                    <td class="mono nowrap">{{ m.username }}</td>
+                    <td class="detail-cell">{{ m.motivo or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No hay movimientos registrados con los filtros seleccionados.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

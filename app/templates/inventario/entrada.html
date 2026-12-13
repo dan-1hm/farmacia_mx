@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Entrada manual de lote | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Inventario &middot; {{ g.sucursal_activa.clave }}</p>
+        <h1>Entrada manual de lote</h1>
+        <p class="page-subtitle">
+            Registra existencias iniciales o entradas directas en {{ g.sucursal_activa.nombre }} con fecha de caducidad futura.
+        </p>
+    </div>
+    <a href="{{ url_for('inventario.listar') }}" class="btn btn-outline">Volver a inventario</a>
+</section>
+
+<section class="card form-card">
+    <form method="POST" class="entity-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+            <div class="form-group form-span-2">
+                <label for="producto_id">Producto *</label>
+                <select id="producto_id" name="producto_id" required autofocus>
+                    <option value="">Selecciona un producto...</option>
+                    {% for p in productos %}
+                    <option value="{{ p.id }}" {% if form_data.producto_id|string == p.id|string %}selected{% endif %}>
+                        {{ p.nombre_comercial }} ({{ p.concentracion }}) - {{ p.codigo_barras }} [Costo base: ${{ "%.2f"|format(p.precio_compra_base) }}]
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="numero_lote">Número de lote *</label>
+                <input
+                    type="text"
+                    id="numero_lote"
+                    name="numero_lote"
+                    maxlength="60"
+                    value="{{ form_data.numero_lote }}"
+                    placeholder="Ej. LOT-2026-001"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="fecha_caducidad">Fecha de caducidad (futura) *</label>
+                <input
+                    type="date"
+                    id="fecha_caducidad"
+                    name="fecha_caducidad"
+                    min="{{ min_date }}"
+                    value="{{ form_data.fecha_caducidad }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="cantidad">Cantidad de unidades *</label>
+                <input
+                    type="number"
+                    id="cantidad"
+                    name="cantidad"
+                    min="1"
+                    value="{{ form_data.cantidad }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="costo_unitario">Costo unitario (MXN) *</label>
+                <input
+                    type="number"
+                    id="costo_unitario"
+                    name="costo_unitario"
+                    step="0.01"
+                    min="0"
+                    value="{{ form_data.costo_unitario }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="tipo_entrada">Tipo de movimiento</label>
+                <select id="tipo_entrada" name="tipo_entrada">
+                    <option value="ENTRADA_AJUSTE" {% if form_data.tipo_entrada == 'ENTRADA_AJUSTE' %}selected{% endif %}>Entrada por ajuste / inventario inicial</option>
+                    <option value="ENTRADA_COMPRA" {% if form_data.tipo_entrada == 'ENTRADA_COMPRA' %}selected{% endif %}>Entrada por compra directa</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="motivo">Motivo / observación</label>
+                <input
+                    type="text"
+                    id="motivo"
+                    name="motivo"
+                    maxlength="255"
+                    value="{{ form_data.motivo }}"
+                    placeholder="Ej. Reposición directa / Factura F-104"
+                >
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('inventario.listar') }}" class="btn btn-outline">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Registrar entrada</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

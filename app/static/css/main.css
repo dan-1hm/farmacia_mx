@@ -389,7 +389,8 @@ code,
     color: var(--text-muted);
 }
 
-.filter-group select {
+.filter-group select,
+.filter-group input {
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -398,10 +399,118 @@ code,
     background-color: var(--surface);
 }
 
+.filter-date {
+    min-width: 150px;
+    max-width: 180px;
+}
+
+.filter-check {
+    display: flex;
+    align-items: center;
+    padding-bottom: 0.35rem;
+}
+
 .filter-actions {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+}
+
+/* KPI Grid & Sections */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.kpi-card {
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    border-left: 4px solid var(--border);
+}
+
+.kpi-danger {
+    border-left-color: var(--danger-text);
+}
+
+.kpi-warning {
+    border-left-color: var(--warning-text);
+}
+
+.kpi-primary {
+    border-left-color: var(--primary);
+}
+
+.kpi-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.kpi-value {
+    font-size: 1.65rem;
+    line-height: 1.1;
+}
+
+.section-spacer {
+    margin-top: 1.75rem;
+}
+
+.section-mini-spacer {
+    margin-top: 1rem;
+}
+
+.section-bottom-spacer {
+    margin-bottom: 1.5rem;
+}
+
+.section-heading {
+    margin: 0 0 0.75rem;
+    font-size: 1.1rem;
+}
+
+.num {
+    text-align: right;
+}
+
+.badge-warning {
+    background-color: var(--warning-bg);
+    color: var(--warning-text);
+}
+
+.text-danger {
+    color: var(--danger-text);
+    font-weight: 600;
+}
+
+.row-highlight {
+    background-color: #f2fbf7;
+}
+
+.row-active-branch {
+    background-color: #f3faf9;
+}
+
+.table-input {
+    width: 100%;
+    min-width: 140px;
+    padding: 0.42rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.88rem;
+    color: var(--text);
+    background-color: var(--surface);
+}
+
+.table-input-num {
+    min-width: 90px;
+    max-width: 110px;
+    text-align: right;
 }
 
 /* Forms */

@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Catálogo de productos | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Catálogo global &middot; {{ g.sucursal_activa.clave }}</p>
+        <h1>Productos</h1>
+        <p class="page-subtitle">
+            Precios vigentes, existencias disponibles y ubicación en anaquel para {{ g.sucursal_activa.nombre }}.
+        </p>
+    </div>
+    <div class="action-group">
+        <a href="{{ url_for('inventario.alertas') }}" class="btn btn-outline">Ver alertas</a>
+        {% if puede_admin_catalogo %}
+        <a href="{{ url_for('catalogo.nuevo') }}" class="btn btn-primary">Nuevo producto</a>
+        {% endif %}
+    </div>
+</section>
+
+<form method="GET" action="{{ url_for('catalogo.listar') }}" class="filter-bar card">
+    <div class="filter-group">
+        <label for="filtro-q">Buscar producto</label>
+        <input
+            type="text"
+            id="filtro-q"
+            name="q"
+            value="{{ q }}"
+            placeholder="Código de barras, nombre o sustancia activa"
+            autofocus
+        >
+    </div>
+
+    <div class="filter-group">
+        <label for="filtro-categoria">Categoría</label>
+        <select id="filtro-categoria" name="categoria_id">
+            <option value="">Todas las categorías</option>
+            {% for cat in categorias %}
+            <option value="{{ cat.id }}" {% if categoria_id == cat.id %}selected{% endif %}>
+                {{ cat.nombre }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="filter-group">
+        <label for="filtro-control">Control sanitario</label>
+        <select id="filtro-control" name="control_sanitario">
+            <option value="">Todos</option>
+            {% for clave, etiqueta in controles %}
+            <option value="{{ clave }}" {% if control == clave %}selected{% endif %}>
+                {{ etiqueta }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    {% if puede_admin_catalogo %}
+    <div class="filter-check">
+        <label class="checkbox-label">
+            <input type="checkbox" name="inactivos" value="1" {% if ver_inactivos %}checked{% endif %}>
+            <span>Incluir inactivos</span>
+        </label>
+    </div>
+    {% endif %}
+
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Buscar</button>
+        {% if q or categoria_id or control or ver_inactivos %}
+        <a href="{{ url_for('catalogo.listar') }}" class="btn btn-outline btn-sm">Limpiar</a>
+        {% endif %}
+    </div>
+</form>
+
+<section class="card table-card">
+    {% if productos %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Sustancia activa</th>
+                    <th>Control</th>
+                    {% if not es_cajero %}
+                    <th class="num">Costo base</th>
+                    {% endif %}
+                    <th class="num">Precio vigente</th>
+                    <th class="num">IVA</th>
+                    <th class="num">Stock</th>
+                    <th class="num">Mín.</th>
+                    <th>Anaquel</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in productos %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('catalogo.detalle', producto_id=p.id) }}">
+                            <strong>{{ p.nombre_comercial }}</strong>
+                        </a>
+                        <div class="cell-sub">
+                            <span class="mono">{{ p.codigo_barras }}</span> &middot; {{ p.presentacion }}
+                            {% if not p.activo %}
+                            <span class="badge badge-danger">Inactivo</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        {{ p.sustancia_activa }}
+                        <div class="cell-sub">{{ p.concentracion }} &middot; {{ p.tipo_origen }}</div>
+                    </td>
+                    <td class="nowrap">
+                        {% if p.control_sanitario.startswith('CONTROLADO') %}
+                        <span class="badge badge-danger">{{ p.control_sanitario }}</span>
+                        {% elif p.control_sanitario == 'RECETA_RETENIDA' %}
+                        <span class="badge badge-warning">{{ p.control_sanitario }}</span>
+                        {% elif p.control_sanitario == 'RECETA' %}
+                        <span class="badge badge-primary">{{ p.control_sanitario }}</span>
+                        {% else %}
+                        <span class="badge badge-neutral">VENTA_LIBRE</span>
+                        {% endif %}
+                    </td>
+                    {% if not es_cajero %}
+                    <td class="num mono nowrap">${{ "%.2f"|format(p.precio_compra_base) }}</td>
+                    {% endif %}
+                    <td class="num mono nowrap">
+                        <strong>${{ "%.2f"|format(p.precio_venta_vigente) }}</strong>
+                        {% if p.precio_especial is not none %}
+                        <div class="cell-sub"><span class="badge badge-primary">Especial</span></div>
+                        {% endif %}
+                    </td>
+                    <td class="num mono nowrap">{{ "%.0f"|format(p.tasa_iva) }}%</td>
+                    <td class="num nowrap">
+                        {% if p.stock_disponible == 0 %}
+                        <span class="badge badge-danger">0</span>
+                        {% elif p.stock_disponible <= p.stock_minimo %}
+                        <span class="badge badge-warning">{{ p.stock_disponible }}</span>
+                        {% else %}
+                        <span class="badge badge-success">{{ p.stock_disponible }}</span>
+                        {% endif %}
+                        {% if p.stock_caducado > 0 %}
+                        <div class="cell-sub text-danger">{{ p.stock_caducado }} cad.</div>
+                        {% endif %}
+                    </td>
+                    <td class="num mono">{{ p.stock_minimo }}</td>
+                    <td class="mono nowrap">{{ p.ubicacion_anaquel or '-' }}</td>
+                    <td class="nowrap">
+                        <div class="table-actions">
+                            <a href="{{ url_for('catalogo.detalle', producto_id=p.id) }}" class="btn btn-outline btn-sm">
+                                Ficha
+                            </a>
+                            {% if puede_admin_catalogo %}
+                            <a href="{{ url_for('catalogo.editar', producto_id=p.id) }}" class="btn btn-outline btn-sm">
+                                Editar
+                            </a>
+                            <form method="POST" action="{{ url_for('catalogo.toggle', producto_id=p.id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline btn-sm">
+                                    {{ 'Desactivar' if p.activo else 'Activar' }}
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No se encontraron productos con los filtros actuales.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

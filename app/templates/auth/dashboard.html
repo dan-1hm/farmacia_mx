@@ -9,15 +9,14 @@
         <h1>Panel de sesión</h1>
     </div>
     <div class="action-group">
+        <a href="{{ url_for('catalogo.listar') }}" class="btn btn-primary">Catálogo</a>
+        <a href="{{ url_for('inventario.listar') }}" class="btn btn-outline">Inventario</a>
+        <a href="{{ url_for('inventario.alertas') }}" class="btn btn-outline">Alertas</a>
         {% if g.user.es_rol_matriz or g.user.acceso_todas_sucursales %}
         <a href="{{ url_for('sucursales.seleccionar') }}" class="btn btn-outline">Cambiar sucursal</a>
         {% endif %}
-        {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL'] %}
-        <a href="{{ url_for('sucursales.listar') }}" class="btn btn-outline">Sucursales</a>
-        {% endif %}
         {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
-        <a href="{{ url_for('auth.usuarios_listar') }}" class="btn btn-outline">Usuarios</a>
-        <a href="{{ url_for('auth.bitacora') }}" class="btn btn-primary">Ver bitácora</a>
+        <a href="{{ url_for('auth.bitacora') }}" class="btn btn-outline">Bitácora</a>
         {% endif %}
     </div>
 </section>

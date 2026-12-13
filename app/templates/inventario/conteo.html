@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Conteo físico de inventario | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Auditoría física &middot; {{ g.sucursal_activa.clave }}</p>
+        <h1>Conteo físico por lotes</h1>
+        <p class="page-subtitle">
+            Captura únicamente los lotes que contaste en {{ g.sucursal_activa.nombre }}. Las diferencias generarán ajustes automáticos en Kardex.
+        </p>
+    </div>
+    <a href="{{ url_for('inventario.listar') }}" class="btn btn-outline">Volver a inventario</a>
+</section>
+
+<form method="GET" action="{{ url_for('inventario.conteo') }}" class="filter-bar card">
+    <div class="filter-group">
+        <label for="conteo-q">Filtrar lotes para conteo</label>
+        <input
+            type="text"
+            id="conteo-q"
+            name="q"
+            value="{{ q }}"
+            placeholder="Código de barras, nombre del producto o número de lote"
+        >
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+        {% if q %}
+        <a href="{{ url_for('inventario.conteo') }}" class="btn btn-outline btn-sm">Limpiar</a>
+        {% endif %}
+    </div>
+</form>
+
+<form method="POST" action="{{ url_for('inventario.conteo') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <section class="card table-card">
+        {% if lotes %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>Anaquel</th>
+                        <th>Lote / Caducidad</th>
+                        <th class="num">Stock sistema</th>
+                        <th>Cantidad física</th>
+                        <th>Motivo de diferencia</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for l in lotes %}
+                    <tr>
+                        <td>
+                            <strong>{{ l.nombre_comercial }}</strong>
+                            <div class="cell-sub"><span class="mono">{{ l.codigo_barras }}</span> &middot; {{ l.presentacion }}</div>
+                        </td>
+                        <td class="mono nowrap">{{ l.ubicacion_anaquel or '-' }}</td>
+                        <td class="mono nowrap">
+                            <strong>{{ l.numero_lote }}</strong>
+                            <div class="cell-sub">{{ l.fecha_caducidad }}</div>
+                        </td>
+                        <td class="num mono"><strong>{{ l.cantidad_actual }}</strong></td>
+                        <td>
+                            <input
+                                type="number"
+                                name="fisica_{{ l.id }}"
+                                min="0"
+                                class="table-input table-input-num"
+                                placeholder="{{ l.cantidad_actual }}"
+                            >
+                        </td>
+                        <td>
+                            <input
+                                type="text"
+                                name="motivo_{{ l.id }}"
+                                maxlength="255"
+                                class="table-input"
+                                placeholder="Opcional si difiere"
+                            >
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-block">
+            <p class="empty-state">No hay lotes activos en esta sucursal.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    {% if lotes %}
+    <section class="card section-mini-spacer">
+        <div class="form-group">
+            <label for="conteo-obs">Observaciones generales del conteo</label>
+            <input
+                type="text"
+                id="conteo-obs"
+                name="observaciones"
+                maxlength="255"
+                placeholder="Ej. Conteo cíclico semanal de analgésicos"
+            >
+        </div>
+        <div class="form-actions section-mini-spacer">
+            <button type="submit" class="btn btn-primary">Aplicar conteo físico</button>
+        </div>
+    </section>
+    {% endif %}
+</form>
+
+{% if conteos_recientes %}
+<section class="section-spacer">
+    <h2 class="section-heading">Conteos recientes en {{ g.sucursal_activa.clave }}</h2>
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Folio</th>
+                        <th>Fecha aplicación</th>
+                        <th>Usuario</th>
+                        <th class="num">Lotes revisados</th>
+                        <th class="num">Con diferencia</th>
+                        <th>Observaciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in conteos_recientes %}
+                    <tr>
+                        <td class="mono nowrap"><strong>{{ c.folio }}</strong></td>
+                        <td class="mono nowrap">{{ c.fecha_aplicacion.strftime('%Y-%m-%d %H:%M') if c.fecha_aplicacion else '-' }}</td>
+                        <td class="mono">{{ c.username }}</td>
+                        <td class="num mono">{{ c.total_lotes }}</td>
+                        <td class="num mono">{{ c.lotes_con_diferencia or 0 }}</td>
+                        <td>{{ c.observaciones or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

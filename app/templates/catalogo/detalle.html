@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block title %}{{ producto.nombre_comercial }} | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">{{ producto.categoria_nombre }} &middot; {{ producto.laboratorio_nombre }}</p>
+        <h1>{{ producto.nombre_comercial }}</h1>
+        <p class="page-subtitle">
+            {{ producto.sustancia_activa }} {{ producto.concentracion }} &middot; {{ producto.presentacion }}
+            &middot; <span class="mono">{{ producto.codigo_barras }}</span>
+        </p>
+    </div>
+    <div class="action-group">
+        {% if puede_admin_catalogo %}
+        <a href="{{ url_for('catalogo.editar', producto_id=producto.id) }}" class="btn btn-primary">Editar producto</a>
+        {% endif %}
+        <a href="{{ url_for('catalogo.listar') }}" class="btn btn-outline">Volver al catálogo</a>
+    </div>
+</section>
+
+<div class="info-grid">
+    <article class="card">
+        <h2 class="card-title">Información general y precio en {{ g.sucursal_activa.clave }}</h2>
+        <dl class="detail-list">
+            <div class="detail-row">
+                <dt>Código de barras</dt>
+                <dd><code>{{ producto.codigo_barras }}</code></dd>
+            </div>
+            <div class="detail-row">
+                <dt>Tipo / Control sanitario</dt>
+                <dd>
+                    <span class="badge badge-neutral">{{ producto.tipo_origen }}</span>
+                    <span class="badge {{ 'badge-danger' if producto.control_sanitario.startswith('CONTROLADO') else 'badge-primary' }}">
+                        {{ producto.control_sanitario }}
+                    </span>
+                </dd>
+            </div>
+            <div class="detail-row">
+                <dt>Precio de venta vigente ({{ g.sucursal_activa.clave }})</dt>
+                <dd>
+                    <strong class="mono">${{ "%.2f"|format(producto.precio_venta_vigente) }}</strong>
+                    {% if producto.precio_especial is not none %}
+                    <span class="badge badge-primary">Precio especial (base ${{ "%.2f"|format(producto.precio_venta_base) }})</span>
+                    {% endif %}
+                </dd>
+            </div>
+            {% if not es_cajero %}
+            <div class="detail-row">
+                <dt>Costo compra base</dt>
+                <dd class="mono">${{ "%.2f"|format(producto.precio_compra_base) }}</dd>
+            </div>
+            {% endif %}
+            <div class="detail-row">
+                <dt>Tasa IVA</dt>
+                <dd class="mono">{{ "%.0f"|format(producto.tasa_iva) }}%</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Stock mínimo / Anaquel</dt>
+                <dd>
+                    <span class="mono">{{ producto.stock_minimo }}</span> uds &middot;
+                    <code>{{ producto.ubicacion_anaquel or 'Sin asignar' }}</code>
+                </dd>
+            </div>
+            <div class="detail-row">
+                <dt>Estado en catálogo</dt>
+                <dd>
+                    {% if producto.activo %}
+                    <span class="badge badge-success">Activo</span>
+                    {% else %}
+                    <span class="badge badge-danger">Inactivo</span>
+                    {% endif %}
+                </dd>
+            </div>
+        </dl>
+    </article>
+
+    {% if puede_config_sucursal %}
+    <article class="card">
+        <h2 class="card-title">Configuración en {{ g.sucursal_activa.clave }}</h2>
+        <form method="POST" action="{{ url_for('catalogo.sucursal_config', producto_id=producto.id) }}" class="entity-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="stock_minimo">Stock mínimo *</label>
+                    <input
+                        type="number"
+                        id="stock_minimo"
+                        name="stock_minimo"
+                        min="0"
+                        value="{{ producto.stock_minimo }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="ubicacion_anaquel">Ubicación en anaquel</label>
+                    <input
+                        type="text"
+                        id="ubicacion_anaquel"
+                        name="ubicacion_anaquel"
+                        maxlength="60"
+                        value="{{ producto.ubicacion_anaquel or '' }}"
+                        placeholder="Ej. A01-E02"
+                    >
+                </div>
+
+                {% if puede_precio_especial %}
+                <div class="form-group form-span-2">
+                    <label for="precio_especial">Precio especial en {{ g.sucursal_activa.clave }} (opcional)</label>
+                    <input
+                        type="number"
+                        id="precio_especial"
+                        name="precio_especial"
+                        step="0.01"
+                        min="0"
+                        value="{{ '%.2f'|format(producto.precio_especial) if producto.precio_especial is not none else '' }}"
+                        placeholder="Vacío para usar precio base (${{ '%.2f'|format(producto.precio_venta_base) }})"
+                    >
+                </div>
+
+                {% if producto.precio_especial is not none %}
+                <div class="form-group form-span-2">
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="quitar_precio_especial" value="1">
+                        <span>Quitar precio especial y volver al precio base (${{ "%.2f"|format(producto.precio_venta_base) }})</span>
+                    </label>
+                </div>
+                {% endif %}
+                {% endif %}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Guardar configuración</button>
+            </div>
+        </form>
+    </article>
+    {% endif %}
+</div>
+
+<section class="section-spacer">
+    <h2 class="section-heading">Sustitutos sugeridos ({{ producto.sustancia_activa }} {{ producto.concentracion }})</h2>
+    <div class="card table-card">
+        {% if sustitutos %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Producto sustituto</th>
+                        <th>Laboratorio</th>
+                        <th>Origen</th>
+                        <th class="num">Precio en {{ g.sucursal_activa.clave }}</th>
+                        <th class="num">Stock disponible</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sub in sustitutos %}
+                    <tr class="{{ 'row-highlight' if sub.es_mas_barato else '' }}">
+                        <td>
+                            <strong>{{ sub.nombre_comercial }}</strong>
+                            {% if sub.es_mas_barato and sub.tipo_origen == 'GENERICO' %}
+                            <span class="badge badge-success">Genérico más económico (-${{ "%.2f"|format(sub.ahorro) }})</span>
+                            {% elif sub.es_mas_barato %}
+                            <span class="badge badge-success">Más económico (-${{ "%.2f"|format(sub.ahorro) }})</span>
+                            {% endif %}
+                            <div class="cell-sub">{{ sub.presentacion }} &middot; <span class="mono">{{ sub.codigo_barras }}</span></div>
+                        </td>
+                        <td>{{ sub.laboratorio_nombre }}</td>
+                        <td><span class="badge badge-neutral">{{ sub.tipo_origen }}</span></td>
+                        <td class="num mono"><strong>${{ "%.2f"|format(sub.precio_venta_vigente) }}</strong></td>
+                        <td class="num">
+                            <span class="badge {{ 'badge-success' if sub.stock_disponible > 0 else 'badge-danger' }}">
+                                {{ sub.stock_disponible }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('catalogo.detalle', producto_id=sub.id) }}" class="btn btn-outline btn-sm">
+                                Ver ficha
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-block">
+            <p class="empty-state">No existen sustitutos registrados con la misma sustancia activa y concentración.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="section-spacer">
+    <h2 class="section-heading">Existencias en todas las sucursales</h2>
+    <div class="card table-card">
+        {% if existencias_sucursales %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Sucursal</th>
+                        <th class="num">Precio vigente</th>
+                        <th class="num">Stock disponible</th>
+                        <th class="num">Stock caducado</th>
+                        <th class="num">Stock mínimo</th>
+                        <th>Anaquel</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ex in existencias_sucursales %}
+                    <tr class="{{ 'row-active-branch' if ex.sucursal_id == g.sucursal_activa_id else '' }}">
+                        <td>
+                            <strong class="mono">{{ ex.sucursal_clave }}</strong> &middot; {{ ex.sucursal_nombre }}
+                            {% if ex.sucursal_id == g.sucursal_activa_id %}
+                            <span class="badge badge-primary">Activa</span>
+                            {% endif %}
+                        </td>
+                        <td class="num mono">${{ "%.2f"|format(ex.precio_venta_vigente) }}</td>
+                        <td class="num">
+                            {% if ex.stock_disponible == 0 %}
+                            <span class="badge badge-danger">0</span>
+                            {% elif ex.stock_disponible <= ex.stock_minimo %}
+                            <span class="badge badge-warning">{{ ex.stock_disponible }}</span>
+                            {% else %}
+                            <span class="badge badge-success">{{ ex.stock_disponible }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="num">
+                            {% if ex.stock_caducado > 0 %}
+                            <span class="badge badge-danger">{{ ex.stock_caducado }}</span>
+                            {% else %}
+                            <span class="text-muted">0</span>
+                            {% endif %}
+                        </td>
+                        <td class="num mono">{{ ex.stock_minimo }}</td>
+                        <td class="mono">{{ ex.ubicacion_anaquel or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-block">
+            <p class="empty-state">Sin existencias visibles (producto inactivo).</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="section-spacer">
+    <h2 class="section-heading">Lotes vigentes en {{ g.sucursal_activa.clave }} (orden FEFO)</h2>
+    <div class="card table-card">
+        {% if lotes_vigentes %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Número de lote</th>
+                        <th>Fecha caducidad</th>
+                        <th class="num">Días restantes</th>
+                        <th class="num">Cantidad actual</th>
+                        {% if not es_cajero %}
+                        <th class="num">Costo unitario</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for l in lotes_vigentes %}
+                    <tr>
+                        <td class="mono"><strong>{{ l.numero_lote }}</strong></td>
+                        <td class="mono nowrap">{{ l.fecha_caducidad }}</td>
+                        <td class="num">
+                            {% if l.dias_restantes <= 30 %}
+                            <span class="badge badge-danger">{{ l.dias_restantes }} d</span>
+                            {% elif l.dias_restantes <= 60 %}
+                            <span class="badge badge-warning">{{ l.dias_restantes }} d</span>
+                            {% else %}
+                            <span class="badge badge-success">{{ l.dias_restantes }} d</span>
+                            {% endif %}
+                        </td>
+                        <td class="num mono"><strong>{{ l.cantidad_actual }}</strong></td>
+                        {% if not es_cajero %}
+                        <td class="num mono">${{ "%.2f"|format(l.costo_unitario) }}</td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-block">
+            <p class="empty-state">No hay lotes vigentes disponibles en {{ g.sucursal_activa.clave }}.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if lotes_caducados %}
+    <div class="alert alert-danger section-mini-spacer">
+        Atención: existen {{ lotes_caducados|length }} lote(s) caducado(s) bloqueados para venta en {{ g.sucursal_activa.clave }}:
+        {% for lc in lotes_caducados %}
+        <span class="mono">{{ lc.numero_lote }}</span> ({{ lc.cantidad_actual }} uds, cad. {{ lc.fecha_caducidad }}){% if not loop.last %}, {% endif %}
+        {% endfor %}.
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
