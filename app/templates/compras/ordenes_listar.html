@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Órdenes de compra | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Abasto &middot; {{ g.sucursal_activa.clave }}</p>
+        <h1>Órdenes de compra</h1>
+        <p class="page-subtitle">Compras directas de sucursal y órdenes centralizadas de matriz.</p>
+    </div>
+    <div class="action-group">
+        <a href="{{ url_for('compras.sugerencia') }}" class="btn btn-outline">Sugerencia de pedido</a>
+        <a href="{{ url_for('compras.proveedores_listar') }}" class="btn btn-outline">Proveedores</a>
+        {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
+        <a href="{{ url_for('compras.cxp_listar') }}" class="btn btn-outline">Cuentas por pagar</a>
+        {% endif %}
+        <a href="{{ url_for('compras.ordenes_nueva') }}" class="btn btn-primary">Nueva orden</a>
+    </div>
+</section>
+
+<form method="GET" action="{{ url_for('compras.ordenes_listar') }}" class="filter-bar card">
+    <div class="filter-group">
+        <label for="oc-prov">Proveedor</label>
+        <select id="oc-prov" name="proveedor_id">
+            <option value="">Todos los proveedores</option>
+            {% for p in proveedores %}
+            <option value="{{ p.id }}" {% if proveedor_id == p.id %}selected{% endif %}>{{ p.nombre_comercial }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="filter-group">
+        <label for="oc-est">Estado</label>
+        <select id="oc-est" name="estado">
+            <option value="">Todos</option>
+            {% for est in ['BORRADOR', 'ENVIADA', 'PARCIAL', 'RECIBIDA', 'CANCELADA'] %}
+            <option value="{{ est }}" {% if estado == est %}selected{% endif %}>{{ est }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+        <a href="{{ url_for('compras.ordenes_listar') }}" class="btn btn-outline btn-sm">Limpiar</a>
+    </div>
+</form>
+
+<section class="card table-card">
+    {% if ordenes %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Folio</th>
+                    <th>Tipo</th>
+                    <th>Proveedor</th>
+                    <th>Emisión</th>
+                    <th class="num">Total</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for oc in ordenes %}
+                <tr>
+                    <td class="mono nowrap">
+                        <a href="{{ url_for('compras.ordenes_detalle', orden_id=oc.id) }}"><strong>{{ oc.folio }}</strong></a>
+                        <div class="cell-sub">{{ oc.sucursal_clave }} &middot; {{ oc.creador_username }}</div>
+                    </td>
+                    <td class="nowrap">
+                        <span class="badge {{ 'badge-primary' if oc.es_centralizada else 'badge-neutral' }}">
+                            {{ 'Centralizada' if oc.es_centralizada else 'Directa' }}
+                        </span>
+                    </td>
+                    <td><strong>{{ oc.proveedor_nombre }}</strong></td>
+                    <td class="mono nowrap">{{ oc.fecha_emision.strftime('%Y-%m-%d') if oc.fecha_emision else '-' }}</td>
+                    <td class="num mono nowrap"><strong>${{ "%.2f"|format(oc.total) }}</strong></td>
+                    <td class="nowrap">
+                        {% if oc.estado == 'RECIBIDA' %}
+                        <span class="badge badge-success">RECIBIDA</span>
+                        {% elif oc.estado == 'CANCELADA' %}
+                        <span class="badge badge-danger">CANCELADA</span>
+                        {% elif oc.estado == 'PARCIAL' %}
+                        <span class="badge badge-warning">PARCIAL</span>
+                        {% elif oc.estado == 'ENVIADA' %}
+                        <span class="badge badge-primary">ENVIADA</span>
+                        {% else %}
+                        <span class="badge badge-neutral">BORRADOR</span>
+                        {% endif %}
+                    </td>
+                    <td class="nowrap">
+                        <a href="{{ url_for('compras.ordenes_detalle', orden_id=oc.id) }}" class="btn btn-outline btn-sm">Ver detalle</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No hay órdenes de compra registradas.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

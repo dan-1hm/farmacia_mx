@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Recibir mercancía {{ orden.folio }} | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Recepción de compra &middot; {{ g.sucursal_activa.clave }}</p>
+        <h1>Recibir OC {{ orden.folio }}</h1>
+        <p class="page-subtitle">
+            Proveedor: <strong>{{ orden.proveedor_nombre }}</strong> &middot;
+            Solo se muestran partidas asignadas a {{ g.sucursal_activa.clave }}.
+        </p>
+    </div>
+    <a href="{{ url_for('compras.ordenes_detalle', orden_id=orden.id) }}" class="btn btn-outline">Volver a la orden</a>
+</section>
+
+{% if partidas %}
+<form method="POST" action="{{ url_for('compras.ordenes_recibir', orden_id=orden.id) }}" class="card entity-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-grid">
+        <div class="form-group">
+            <label for="numero_factura">Número de factura del proveedor</label>
+            <input type="text" id="numero_factura" name="numero_factura" maxlength="60" placeholder="Ej. FAC-2026-8841" autofocus>
+        </div>
+        <div class="form-group">
+            <label for="observaciones">Observaciones de recepción</label>
+            <input type="text" id="observaciones" name="observaciones" maxlength="255" placeholder="Opcional">
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th class="num">Pendiente</th>
+                    <th>Cant. a recibir</th>
+                    <th>Número de lote *</th>
+                    <th>Caducidad (futura) *</th>
+                    <th>Costo unit. *</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in partidas %}
+                <tr>
+                    <td>
+                        <strong>{{ d.nombre_comercial }}</strong>
+                        {% if d.control_sanitario.startswith('CONTROLADO') %}
+                        <span class="badge badge-danger">{{ d.control_sanitario }}</span>
+                        {% endif %}
+                        <div class="cell-sub mono">{{ d.codigo_barras }}</div>
+                    </td>
+                    <td class="num mono"><strong>{{ d.pendiente }}</strong></td>
+                    <td>
+                        <input
+                            type="number"
+                            name="cantidad_{{ d.id }}"
+                            min="0"
+                            max="{{ d.pendiente }}"
+                            value="{{ d.pendiente }}"
+                            class="table-input table-input-num"
+                        >
+                    </td>
+                    <td>
+                        <input
+                            type="text"
+                            name="numero_lote_{{ d.id }}"
+                            maxlength="60"
+                            placeholder="Ej. LOT-REC-01"
+                            class="table-input"
+                        >
+                    </td>
+                    <td>
+                        <input
+                            type="date"
+                            name="fecha_caducidad_{{ d.id }}"
+                            min="{{ min_date }}"
+                            class="table-input"
+                        >
+                    </td>
+                    <td>
+                        <input
+                            type="number"
+                            name="costo_unitario_{{ d.id }}"
+                            step="0.01"
+                            min="0"
+                            value="{{ '%.2f'|format(d.costo_unitario|float) }}"
+                            class="table-input table-input-num"
+                        >
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="form-actions">
+        <a href="{{ url_for('compras.ordenes_detalle', orden_id=orden.id) }}" class="btn btn-outline">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Confirmar recepción e ingresar lotes</button>
+    </div>
+</form>
+{% else %}
+<section class="card empty-block">
+    <p class="empty-state">No hay partidas pendientes por recibir para {{ g.sucursal_activa.clave }} en esta orden.</p>
+</section>
+{% endif %}
+{% endblock %}

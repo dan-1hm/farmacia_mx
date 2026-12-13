@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Sugerencia de pedido | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Reabasto inteligente &middot; {{ sucursal_objetivo.clave }}</p>
+        <h1>Sugerencia de pedido</h1>
+        <p class="page-subtitle">
+            Productos en mínimo o con rotación reciente en {{ sucursal_objetivo.nombre }}, priorizando traspasos si otra sucursal tiene exceso.
+        </p>
+    </div>
+    <div class="action-group">
+        <a href="{{ url_for('compras.ordenes_nueva') }}" class="btn btn-primary">Nueva orden de compra</a>
+        <a href="{{ url_for('compras.ordenes_listar') }}" class="btn btn-outline">Órdenes de compra</a>
+    </div>
+</section>
+
+{% if es_matriz and sucursales %}
+<form method="GET" action="{{ url_for('compras.sugerencia') }}" class="filter-bar card">
+    <div class="filter-group">
+        <label for="sug-suc">Analizar sucursal</label>
+        <select id="sug-suc" name="sucursal_id">
+            {% for s in sucursales %}
+            <option value="{{ s.id }}" {% if sucursal_objetivo.id == s.id %}selected{% endif %}>{{ s.clave }} - {{ s.nombre }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Consultar</button>
+    </div>
+</form>
+{% endif %}
+
+<section class="card table-card">
+    {% if sugerencias %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th class="num">Stock {{ sucursal_objetivo.clave }}</th>
+                    <th class="num">Mínimo</th>
+                    <th class="num">Ventas 30d</th>
+                    <th class="num">Cant. sugerida</th>
+                    <th>Recomendación multi-sucursal</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in sugerencias %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('catalogo.detalle', producto_id=item.producto_id) }}">
+                            <strong>{{ item.nombre_comercial }}</strong>
+                        </a>
+                        <div class="cell-sub"><span class="mono">{{ item.codigo_barras }}</span> &middot; {{ item.sustancia_activa }} {{ item.concentracion }}</div>
+                    </td>
+                    <td class="num">
+                        <span class="badge {{ 'badge-danger' if item.stock_disponible == 0 else 'badge-warning' }}">
+                            {{ item.stock_disponible }}
+                        </span>
+                    </td>
+                    <td class="num mono">{{ item.stock_minimo }}</td>
+                    <td class="num mono">{{ item.ventas_30d }}</td>
+                    <td class="num mono"><strong>{{ item.cantidad_sugerida }}</strong></td>
+                    <td class="detail-cell">
+                        {% if item.accion_sugerida == 'TRASPASO' %}
+                        <span class="badge badge-primary">TRASPASO SUGERIDO</span>
+                        <div class="cell-sub">
+                            Exceso disponible en:
+                            {% for ex in item.sucursales_exceso %}
+                            <strong>{{ ex.sucursal_clave }}</strong> ({{ ex.stock_disponible }} uds, mín. {{ ex.stock_minimo }}){% if not loop.last %}, {% endif %}
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <span class="badge badge-warning">COMPRAR A PROVEEDOR</span>
+                        <div class="cell-sub">Sin exceso disponible en otras sucursales.</div>
+                        {% endif %}
+                    </td>
+                    <td class="nowrap">
+                        <a href="{{ url_for('compras.ordenes_nueva', producto_id=item.producto_id, cantidad=item.cantidad_sugerida) }}" class="btn btn-outline btn-sm">
+                            Pedir en OC
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No hay productos por debajo del mínimo ni faltantes por rotación en {{ sucursal_objetivo.clave }}.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

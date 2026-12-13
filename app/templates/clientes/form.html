@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Nuevo cliente' if modo == 'nuevo' else 'Editar cliente' }} | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Clientes globales</p>
+        <h1>{{ 'Nuevo cliente' if modo == 'nuevo' else 'Editar cliente' }}</h1>
+        <p class="page-subtitle">
+            {% if puede_config_credito %}
+            Puedes gestionar datos generales y parámetros de crédito de cadena.
+            {% else %}
+            Solo Dueño, Administrador General o Gerente pueden autorizar o modificar límites de crédito.
+            {% endif %}
+        </p>
+    </div>
+    <a href="{{ url_for('clientes.listar') }}" class="btn btn-outline">Volver al listado</a>
+</section>
+
+<section class="card form-card">
+    <form method="POST" class="entity-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+            <div class="form-group form-span-2">
+                <label for="nombre_completo">Nombre completo / Razón social *</label>
+                <input
+                    type="text"
+                    id="nombre_completo"
+                    name="nombre_completo"
+                    maxlength="160"
+                    value="{{ cliente.nombre_completo or '' }}"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="telefono">Teléfono (único) *</label>
+                <input
+                    type="text"
+                    id="telefono"
+                    name="telefono"
+                    maxlength="20"
+                    value="{{ cliente.telefono or '' }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="email">Correo electrónico</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    maxlength="120"
+                    value="{{ cliente.email or '' }}"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="rfc">RFC (opcional)</label>
+                <input
+                    type="text"
+                    id="rfc"
+                    name="rfc"
+                    maxlength="13"
+                    value="{{ cliente.rfc or '' }}"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="direccion">Dirección</label>
+                <input
+                    type="text"
+                    id="direccion"
+                    name="direccion"
+                    maxlength="255"
+                    value="{{ cliente.direccion or '' }}"
+                >
+            </div>
+
+            {% if puede_config_credito %}
+            <div class="form-group form-span-2">
+                <label class="checkbox-label">
+                    <input
+                        type="checkbox"
+                        name="credito_activo"
+                        value="1"
+                        {% if cliente.credito_activo %}checked{% endif %}
+                    >
+                    <span>Autorizar crédito de cadena para este cliente</span>
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label for="limite_credito">Límite de crédito (MXN)</label>
+                <input
+                    type="number"
+                    id="limite_credito"
+                    name="limite_credito"
+                    step="0.01"
+                    min="0"
+                    value="{{ '%.2f'|format(cliente.limite_credito|float) }}"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="dias_credito">Días de crédito</label>
+                <input
+                    type="number"
+                    id="dias_credito"
+                    name="dias_credito"
+                    min="0"
+                    max="365"
+                    value="{{ cliente.dias_credito }}"
+                >
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('clientes.listar') }}" class="btn btn-outline">Cancelar</a>
+            <button type="submit" class="btn btn-primary">
+                {{ 'Registrar cliente' if modo == 'nuevo' else 'Guardar cambios' }}
+            </button>
+        </div>
+    </form>
+</section>
+{% endblock %}

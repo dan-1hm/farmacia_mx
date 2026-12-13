@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Orden {{ orden.folio }} | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Orden de compra &middot; {{ 'Centralizada' if orden.es_centralizada else 'Directa' }}</p>
+        <h1 class="mono">{{ orden.folio }}</h1>
+        <p class="page-subtitle">
+            Proveedor: <strong>{{ orden.proveedor_nombre }}</strong> (RFC {{ orden.proveedor_rfc }}, {{ orden.proveedor_dias_credito }}d crédito)
+        </p>
+    </div>
+    <div class="action-group">
+        {% if orden.estado in ['ENVIADA', 'PARCIAL'] and pendientes_sucursal_activa %}
+        <a href="{{ url_for('compras.ordenes_recibir', orden_id=orden.id) }}" class="btn btn-primary">
+            Recibir mercancía ({{ g.sucursal_activa.clave }})
+        </a>
+        {% endif %}
+        <a href="{{ url_for('compras.ordenes_listar') }}" class="btn btn-outline">Volver a órdenes</a>
+    </div>
+</section>
+
+<div class="info-grid section-bottom-spacer">
+    <article class="card">
+        <h2 class="card-title">Resumen de la orden</h2>
+        <dl class="detail-list">
+            <div class="detail-row">
+                <dt>Estado</dt>
+                <dd><span class="badge badge-primary">{{ orden.estado }}</span></dd>
+            </div>
+            <div class="detail-row">
+                <dt>Sucursal emisora</dt>
+                <dd>{{ orden.sucursal_clave }} &middot; {{ orden.sucursal_nombre }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Creada por</dt>
+                <dd>{{ orden.creador_nombre }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Fecha emisión / esperada</dt>
+                <dd class="mono">{{ orden.fecha_emision.strftime('%Y-%m-%d') if orden.fecha_emision else '-' }} / {{ orden.fecha_esperada or '-' }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Subtotal / IVA / Total</dt>
+                <dd class="mono">${{ "%.2f"|format(orden.subtotal) }} + ${{ "%.2f"|format(orden.iva) }} = <strong>${{ "%.2f"|format(orden.total) }}</strong></dd>
+            </div>
+        </dl>
+    </article>
+
+    {% if puede_cambiar_estado and orden.estado in ['BORRADOR', 'ENVIADA'] %}
+    <article class="card">
+        <h2 class="card-title">Acciones de estado</h2>
+        <div class="action-group">
+            {% if orden.estado == 'BORRADOR' %}
+            <form method="POST" action="{{ url_for('compras.ordenes_cambiar_estado', orden_id=orden.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="estado" value="ENVIADA">
+                <button type="submit" class="btn btn-primary">Marcar como ENVIADA</button>
+            </form>
+            {% endif %}
+            <form method="POST" action="{{ url_for('compras.ordenes_cambiar_estado', orden_id=orden.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="estado" value="CANCELADA">
+                <button type="submit" class="btn btn-outline">Cancelar orden</button>
+            </form>
+        </div>
+    </article>
+    {% endif %}
+</div>
+
+<section class="card table-card">
+    <div class="table-card-header">
+        <h2>Partidas</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Sucursal destino</th>
+                    <th>Producto</th>
+                    <th class="num">Pedidas</th>
+                    <th class="num">Recibidas</th>
+                    <th class="num">Pendientes</th>
+                    <th class="num">Costo unit.</th>
+                    <th class="num">IVA</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in detalles %}
+                <tr>
+                    <td class="nowrap"><span class="badge badge-neutral">{{ d.sucursal_destino_clave }}</span></td>
+                    <td>
+                        <strong>{{ d.nombre_comercial }}</strong>
+                        <div class="cell-sub mono">{{ d.codigo_barras }}</div>
+                    </td>
+                    <td class="num mono">{{ d.cantidad_pedida }}</td>
+                    <td class="num mono">{{ d.cantidad_recibida }}</td>
+                    <td class="num mono">
+                        <span class="badge {{ 'badge-success' if d.pendiente == 0 else 'badge-warning' }}">
+                            {{ d.pendiente }}
+                        </span>
+                    </td>
+                    <td class="num mono">${{ "%.2f"|format(d.costo_unitario) }}</td>
+                    <td class="num mono">{{ "%.0f"|format(d.tasa_iva) }}%</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% if recepciones %}
+<section class="section-spacer">
+    <h2 class="section-heading">Recepciones registradas</h2>
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Folio recepción</th>
+                        <th>Sucursal</th>
+                        <th>Factura</th>
+                        <th>Fecha</th>
+                        <th>Recibido por</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in recepciones %}
+                    <tr>
+                        <td class="mono"><strong>{{ r.folio }}</strong></td>
+                        <td><span class="badge badge-neutral">{{ r.sucursal_clave }}</span></td>
+                        <td class="mono">{{ r.numero_factura or '-' }}</td>
+                        <td class="mono">{{ r.fecha_recepcion.strftime('%Y-%m-%d %H:%M') if r.fecha_recepcion else '-' }}</td>
+                        <td class="mono">{{ r.username }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

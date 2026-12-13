@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}{{ cliente.nombre_completo }} | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Cliente global &middot; Alta en {{ cliente.sucursal_registro_clave }}</p>
+        <h1>{{ cliente.nombre_completo }}</h1>
+        <p class="page-subtitle">
+            Tel: <span class="mono">{{ cliente.telefono }}</span>
+            {% if cliente.email %} &middot; {{ cliente.email }}{% endif %}
+            {% if cliente.rfc %} &middot; RFC: <span class="mono">{{ cliente.rfc }}</span>{% endif %}
+        </p>
+    </div>
+    <div class="action-group">
+        <a href="{{ url_for('clientes.editar', cliente_id=cliente.id) }}" class="btn btn-primary">Editar cliente</a>
+        <a href="{{ url_for('clientes.listar') }}" class="btn btn-outline">Volver al listado</a>
+    </div>
+</section>
+
+<div class="kpi-grid">
+    <div class="card kpi-card kpi-primary">
+        <span class="kpi-label">Límite de crédito</span>
+        <strong class="kpi-value mono">${{ "%.2f"|format(cliente.limite_credito) }}</strong>
+    </div>
+    <div class="card kpi-card {{ 'kpi-danger' if cliente.saldo_actual|float > 0 else 'kpi-primary' }}">
+        <span class="kpi-label">Saldo acumulado (cadena)</span>
+        <strong class="kpi-value mono">${{ "%.2f"|format(cliente.saldo_actual) }}</strong>
+    </div>
+    <div class="card kpi-card kpi-primary">
+        <span class="kpi-label">Crédito disponible</span>
+        <strong class="kpi-value mono">${{ "%.2f"|format(cliente.credito_disponible) }}</strong>
+    </div>
+    <div class="card kpi-card">
+        <span class="kpi-label">Plazo / Estado</span>
+        <strong class="kpi-value">{{ cliente.dias_credito }}d</strong>
+    </div>
+</div>
+
+{% if puede_abonar and cliente.saldo_actual|float > 0 %}
+<section class="card form-card section-bottom-spacer">
+    <h2 class="card-title">Registrar abono en {{ g.sucursal_activa.clave }}</h2>
+    <form method="POST" action="{{ url_for('clientes.registrar_abono', cliente_id=cliente.id) }}" class="entity-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="abono-monto">Monto del abono (máx. ${{ "%.2f"|format(cliente.saldo_actual) }}) *</label>
+                <input
+                    type="number"
+                    id="abono-monto"
+                    name="monto"
+                    step="0.01"
+                    min="0.01"
+                    max="{{ '%.2f'|format(cliente.saldo_actual) }}"
+                    required
+                >
+            </div>
+            <div class="form-group">
+                <label for="abono-forma">Forma de pago *</label>
+                <select id="abono-forma" name="forma_pago" required>
+                    <option value="EFECTIVO">Efectivo</option>
+                    <option value="TARJETA">Tarjeta</option>
+                    <option value="TRANSFERENCIA">Transferencia</option>
+                </select>
+            </div>
+            <div class="form-group form-span-2">
+                <label for="abono-obs">Observaciones</label>
+                <input type="text" id="abono-obs" name="observaciones" maxlength="255" placeholder="Ej. Pago parcial en mostrador">
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Registrar abono</button>
+        </div>
+    </form>
+</section>
+{% endif %}
+
+<section class="section-spacer">
+    <h2 class="section-heading">Historial de compras en todas las sucursales</h2>
+    <div class="card table-card">
+        {% if compras_cadena %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Sucursal</th>
+                        <th>Folio</th>
+                        <th>Fecha</th>
+                        <th>Forma de pago</th>
+                        <th class="num">Total</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in compras_cadena %}
+                    <tr>
+                        <td class="nowrap"><span class="badge badge-neutral">{{ v.sucursal_clave }}</span></td>
+                        <td class="mono nowrap">
+                            {% if v.sucursal_id in permitidas_set %}
+                            <a href="{{ url_for('pos.ticket', venta_id=v.id) }}"><strong>{{ v.folio }}</strong></a>
+                            {% else %}
+                            <strong>{{ v.folio }}</strong>
+                            {% endif %}
+                        </td>
+                        <td class="mono nowrap">{{ v.fecha.strftime('%Y-%m-%d %H:%M') if v.fecha else '-' }}</td>
+                        <td class="nowrap"><span class="badge badge-primary">{{ v.forma_pago }}</span></td>
+                        <td class="num mono nowrap"><strong>${{ "%.2f"|format(v.total) }}</strong></td>
+                        <td class="nowrap">
+                            <span class="badge {{ 'badge-success' if v.estado == 'COMPLETADA' else 'badge-danger' }}">
+                                {{ v.estado }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-block">
+            <p class="empty-state">Este cliente no tiene compras registradas.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="section-spacer">
+    <h2 class="section-heading">Historial de abonos realizados</h2>
+    <div class="card table-card">
+        {% if abonos %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Sucursal de cobro</th>
+                        <th>Turno</th>
+                        <th>Forma de pago</th>
+                        <th class="num">Monto</th>
+                        <th>Usuario</th>
+                        <th>Observaciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in abonos %}
+                    <tr>
+                        <td class="mono nowrap">{{ a.fecha.strftime('%Y-%m-%d %H:%M') if a.fecha else '-' }}</td>
+                        <td class="nowrap"><span class="badge badge-neutral">{{ a.sucursal_clave }}</span></td>
+                        <td class="mono nowrap">{{ a.turno_folio or '-' }}</td>
+                        <td class="nowrap"><span class="badge badge-primary">{{ a.forma_pago }}</span></td>
+                        <td class="num mono nowrap"><strong>${{ "%.2f"|format(a.monto) }}</strong></td>
+                        <td class="mono nowrap">{{ a.username }}</td>
+                        <td>{{ a.observaciones or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-block">
+            <p class="empty-state">Este cliente aún no tiene abonos registrados.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

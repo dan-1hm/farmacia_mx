@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Proveedores | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Abasto y cadena de suministro</p>
+        <h1>Proveedores</h1>
+        <p class="page-subtitle">Catálogo global de proveedores y condiciones de crédito.</p>
+    </div>
+    <div class="action-group">
+        <a href="{{ url_for('compras.ordenes_listar') }}" class="btn btn-outline">Órdenes de compra</a>
+        <a href="{{ url_for('compras.sugerencia') }}" class="btn btn-outline">Sugerencia de pedido</a>
+        {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
+        <a href="{{ url_for('compras.cxp_listar') }}" class="btn btn-outline">Cuentas por pagar</a>
+        {% endif %}
+        {% if puede_admin %}
+        <a href="{{ url_for('compras.proveedores_nuevo') }}" class="btn btn-primary">Nuevo proveedor</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="card table-card">
+    {% if proveedores %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Proveedor</th>
+                    <th>RFC</th>
+                    <th>Contacto / Teléfono</th>
+                    <th class="num">Días crédito</th>
+                    <th>Condiciones</th>
+                    <th>Estado</th>
+                    {% if puede_admin %}
+                    <th>Acciones</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in proveedores %}
+                <tr>
+                    <td>
+                        <strong>{{ p.nombre_comercial }}</strong>
+                        <div class="cell-sub">{{ p.razon_social }}</div>
+                    </td>
+                    <td class="mono nowrap">{{ p.rfc }}</td>
+                    <td>
+                        {{ p.contacto_nombre or '-' }}
+                        <div class="cell-sub mono">{{ p.telefono }}{% if p.email %} &middot; {{ p.email }}{% endif %}</div>
+                    </td>
+                    <td class="num mono nowrap">{{ p.dias_credito }}d</td>
+                    <td class="detail-cell">{{ p.condiciones or '-' }}</td>
+                    <td class="nowrap">
+                        <span class="badge {{ 'badge-success' if p.activo else 'badge-danger' }}">
+                            {{ 'Activo' if p.activo else 'Inactivo' }}
+                        </span>
+                    </td>
+                    {% if puede_admin %}
+                    <td class="nowrap">
+                        <div class="table-actions">
+                            <a href="{{ url_for('compras.proveedores_editar', proveedor_id=p.id) }}" class="btn btn-outline btn-sm">Editar</a>
+                            <form method="POST" action="{{ url_for('compras.proveedores_toggle', proveedor_id=p.id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline btn-sm">
+                                    {{ 'Desactivar' if p.activo else 'Activar' }}
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No hay proveedores registrados.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

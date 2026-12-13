@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Nuevo proveedor' if modo == 'nuevo' else 'Editar proveedor' }} | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Proveedores</p>
+        <h1>{{ 'Nuevo proveedor' if modo == 'nuevo' else 'Editar proveedor' }}</h1>
+    </div>
+    <a href="{{ url_for('compras.proveedores_listar') }}" class="btn btn-outline">Volver a proveedores</a>
+</section>
+
+<section class="card form-card">
+    <form method="POST" class="entity-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="nombre_comercial">Nombre comercial *</label>
+                <input type="text" id="nombre_comercial" name="nombre_comercial" maxlength="150" value="{{ proveedor.nombre_comercial or '' }}" required autofocus>
+            </div>
+            <div class="form-group">
+                <label for="rfc">RFC (único) *</label>
+                <input type="text" id="rfc" name="rfc" maxlength="13" value="{{ proveedor.rfc or '' }}" required>
+            </div>
+            <div class="form-group form-span-2">
+                <label for="razon_social">Razón social *</label>
+                <input type="text" id="razon_social" name="razon_social" maxlength="180" value="{{ proveedor.razon_social or '' }}" required>
+            </div>
+            <div class="form-group">
+                <label for="contacto_nombre">Contacto</label>
+                <input type="text" id="contacto_nombre" name="contacto_nombre" maxlength="120" value="{{ proveedor.contacto_nombre or '' }}">
+            </div>
+            <div class="form-group">
+                <label for="telefono">Teléfono *</label>
+                <input type="text" id="telefono" name="telefono" maxlength="20" value="{{ proveedor.telefono or '' }}" required>
+            </div>
+            <div class="form-group">
+                <label for="email">Correo electrónico</label>
+                <input type="email" id="email" name="email" maxlength="120" value="{{ proveedor.email or '' }}">
+            </div>
+            <div class="form-group">
+                <label for="dias_credito">Días de crédito *</label>
+                <input type="number" id="dias_credito" name="dias_credito" min="0" max="365" value="{{ proveedor.dias_credito }}" required>
+            </div>
+            <div class="form-group form-span-2">
+                <label for="condiciones">Condiciones comerciales</label>
+                <input type="text" id="condiciones" name="condiciones" maxlength="255" value="{{ proveedor.condiciones or '' }}">
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('compras.proveedores_listar') }}" class="btn btn-outline">Cancelar</a>
+            <button type="submit" class="btn btn-primary">{{ 'Crear proveedor' if modo == 'nuevo' else 'Guardar cambios' }}</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

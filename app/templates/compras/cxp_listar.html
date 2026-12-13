@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Cuentas por pagar | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Tesorería y proveedores</p>
+        <h1>Cuentas por pagar</h1>
+        <p class="page-subtitle">Facturas de compras recibidas, vencimientos y registro de pagos a proveedores.</p>
+    </div>
+    <div class="action-group">
+        <a href="{{ url_for('compras.ordenes_listar') }}" class="btn btn-outline">Órdenes de compra</a>
+        <a href="{{ url_for('compras.proveedores_listar') }}" class="btn btn-outline">Proveedores</a>
+    </div>
+</section>
+
+<form method="GET" action="{{ url_for('compras.cxp_listar') }}" class="filter-bar card">
+    {% if es_matriz and sucursales %}
+    <div class="filter-group">
+        <label for="cxp-suc">Sucursal</label>
+        <select id="cxp-suc" name="sucursal_id">
+            <option value="todas" {% if sucursal_filtro_id == 'todas' %}selected{% endif %}>Todas las sucursales</option>
+            {% for s in sucursales %}
+            <option value="{{ s.id }}" {% if sucursal_filtro_id == s.id %}selected{% endif %}>{{ s.clave }} - {{ s.nombre }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+
+    <div class="filter-group">
+        <label for="cxp-est">Estado</label>
+        <select id="cxp-est" name="estado">
+            <option value="">Todos</option>
+            <option value="PENDIENTE" {% if estado == 'PENDIENTE' %}selected{% endif %}>Pendiente</option>
+            <option value="PARCIAL" {% if estado == 'PARCIAL' %}selected{% endif %}>Parcial</option>
+            <option value="PAGADA" {% if estado == 'PAGADA' %}selected{% endif %}>Pagada</option>
+        </select>
+    </div>
+
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+        <a href="{{ url_for('compras.cxp_listar') }}" class="btn btn-outline btn-sm">Limpiar</a>
+    </div>
+</form>
+
+<section class="card table-card">
+    {% if cuentas %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Sucursal</th>
+                    <th>Proveedor / Factura</th>
+                    <th>OC / Recepción</th>
+                    <th>Vencimiento</th>
+                    <th class="num">Total</th>
+                    <th class="num">Saldo pendiente</th>
+                    <th>Estado</th>
+                    <th>Registrar pago</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in cuentas %}
+                <tr>
+                    <td class="nowrap"><span class="badge badge-neutral">{{ c.sucursal_clave }}</span></td>
+                    <td>
+                        <strong>{{ c.proveedor_nombre }}</strong>
+                        <div class="cell-sub mono">Fact. {{ c.numero_factura or 'Sin factura' }}</div>
+                    </td>
+                    <td class="mono nowrap">
+                        {{ c.orden_folio }}
+                        <div class="cell-sub">{{ c.recepcion_folio }}</div>
+                    </td>
+                    <td class="mono nowrap">{{ c.fecha_vencimiento }}</td>
+                    <td class="num mono nowrap">${{ "%.2f"|format(c.monto_total) }}</td>
+                    <td class="num mono nowrap"><strong>${{ "%.2f"|format(c.saldo_pendiente) }}</strong></td>
+                    <td class="nowrap">
+                        {% if c.estado == 'PAGADA' %}
+                        <span class="badge badge-success">PAGADA</span>
+                        {% elif c.estado == 'PARCIAL' %}
+                        <span class="badge badge-warning">PARCIAL</span>
+                        {% else %}
+                        <span class="badge badge-danger">{{ c.estado }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if c.estado in ['PENDIENTE', 'PARCIAL'] %}
+                        <form method="POST" action="{{ url_for('compras.cxp_pagar', cxp_id=c.id) }}" class="table-actions">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input
+                                type="number"
+                                name="monto"
+                                step="0.01"
+                                min="0.01"
+                                max="{{ '%.2f'|format(c.saldo_pendiente) }}"
+                                value="{{ '%.2f'|format(c.saldo_pendiente) }}"
+                                class="table-input table-input-num"
+                                required
+                            >
+                            <select name="forma_pago" class="table-input" style="min-width:110px;">
+                                {% for fp in formas_pago %}
+                                <option value="{{ fp }}">{{ fp }}</option>
+                                {% endfor %}
+                            </select>
+                            <input type="text" name="referencia" maxlength="80" placeholder="Ref." class="table-input" style="min-width:90px;">
+                            <button type="submit" class="btn btn-primary btn-sm">Pagar</button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted">Liquidada</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No existen cuentas por pagar registradas.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

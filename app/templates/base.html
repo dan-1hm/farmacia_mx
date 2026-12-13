@@ -70,6 +70,16 @@
                    class="nav-link {% if request.endpoint and request.endpoint.startswith('recetas.') %}active{% endif %}">
                     Recetas
                 </a>
+                <a href="{{ url_for('clientes.listar') }}"
+                   class="nav-link {% if request.endpoint and request.endpoint.startswith('clientes.') %}active{% endif %}">
+                    Clientes
+                </a>
+                {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE', 'ALMACEN'] %}
+                <a href="{{ url_for('compras.ordenes_listar') }}"
+                   class="nav-link {% if request.endpoint and request.endpoint.startswith('compras.') %}active{% endif %}">
+                    Compras
+                </a>
+                {% endif %}
                 {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL'] %}
                 <a href="{{ url_for('sucursales.listar') }}"
                    class="nav-link {% if request.endpoint and request.endpoint.startswith('sucursales.') and request.endpoint != 'sucursales.seleccionar' %}active{% endif %}">

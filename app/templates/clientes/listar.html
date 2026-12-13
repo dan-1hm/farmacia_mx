@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Clientes y crédito | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Catálogo global de cadena</p>
+        <h1>Clientes</h1>
+        <p class="page-subtitle">Crédito unificado entre sucursales y seguimiento de saldos.</p>
+    </div>
+    <a href="{{ url_for('clientes.nuevo') }}" class="btn btn-primary">Nuevo cliente</a>
+</section>
+
+<form method="GET" action="{{ url_for('clientes.listar') }}" class="filter-bar card">
+    <div class="filter-group">
+        <label for="cli-q">Buscar por nombre o teléfono</label>
+        <input
+            type="text"
+            id="cli-q"
+            name="q"
+            value="{{ q }}"
+            placeholder="Nombre completo o teléfono"
+            autofocus
+        >
+    </div>
+    <div class="filter-check">
+        <label class="checkbox-label">
+            <input type="checkbox" name="solo_credito" value="1" {% if solo_credito %}checked{% endif %}>
+            <span>Solo con crédito activo</span>
+        </label>
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Buscar</button>
+        {% if q or solo_credito %}
+        <a href="{{ url_for('clientes.listar') }}" class="btn btn-outline btn-sm">Limpiar</a>
+        {% endif %}
+    </div>
+</form>
+
+<section class="card table-card">
+    {% if clientes %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Teléfono</th>
+                    <th>Crédito</th>
+                    <th class="num">Límite</th>
+                    <th class="num">Saldo actual</th>
+                    <th class="num">Disponible</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in clientes %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('clientes.detalle', cliente_id=c.id) }}">
+                            <strong>{{ c.nombre_completo }}</strong>
+                        </a>
+                        <div class="cell-sub">
+                            Registro: {{ c.sucursal_registro_clave }}
+                            {% if c.rfc %} &middot; RFC: <span class="mono">{{ c.rfc }}</span>{% endif %}
+                        </div>
+                    </td>
+                    <td class="mono nowrap">{{ c.telefono }}</td>
+                    <td class="nowrap">
+                        {% if c.credito_activo %}
+                        <span class="badge badge-success">Activo ({{ c.dias_credito }}d)</span>
+                        {% else %}
+                        <span class="badge badge-neutral">Contado</span>
+                        {% endif %}
+                    </td>
+                    <td class="num mono nowrap">${{ "%.2f"|format(c.limite_credito) }}</td>
+                    <td class="num mono nowrap">
+                        {% if c.saldo_actual|float > 0 %}
+                        <strong class="text-danger">${{ "%.2f"|format(c.saldo_actual) }}</strong>
+                        {% else %}
+                        $0.00
+                        {% endif %}
+                    </td>
+                    <td class="num mono nowrap">${{ "%.2f"|format(c.credito_disponible) }}</td>
+                    <td class="nowrap">
+                        <div class="table-actions">
+                            <a href="{{ url_for('clientes.detalle', cliente_id=c.id) }}" class="btn btn-outline btn-sm">Ficha</a>
+                            <a href="{{ url_for('clientes.editar', cliente_id=c.id) }}" class="btn btn-outline btn-sm">Editar</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No se encontraron clientes.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
