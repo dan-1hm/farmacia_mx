@@ -144,7 +144,17 @@ def logout():
 @auth_bp.route("/", methods=["GET"])
 @login_required
 def dashboard():
-    return render_template("auth/dashboard.html")
+    from app.reportes.services import obtener_datos_dashboard
+
+    dias_raw = request.args.get("dias", "30").strip()
+    dias_grafica = 7 if dias_raw == "7" else 30
+
+    datos = (
+        obtener_datos_dashboard(g.user, g.sucursal_activa_id, dias_grafica=dias_grafica)
+        if g.get("sucursal_activa_id") is not None
+        else None
+    )
+    return render_template("auth/dashboard.html", datos=datos)
 
 
 @auth_bp.route("/bitacora", methods=["GET"])

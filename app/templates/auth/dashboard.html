@@ -5,16 +5,26 @@
 {% block content %}
 <section class="page-header">
     <div>
-        <p class="eyebrow">Administración multi-sucursal</p>
-        <h1>Panel de sesión</h1>
+        <p class="eyebrow">
+            {% if datos and datos.es_directivo %}
+            Panel de Dirección &middot; Cadena multi-sucursal (Activa: {{ g.sucursal_activa.clave }})
+            {% elif datos and datos.es_gerente %}
+            Panel Gerencial &middot; {{ g.sucursal_activa.clave }}
+            {% else %}
+            Panel Operativo &middot; {{ g.sucursal_activa.clave if g.sucursal_activa else '' }}
+            {% endif %}
+        </p>
+        <h1>Bienvenido, {{ g.user.nombre_completo }}</h1>
+        <p class="page-subtitle">
+            Rol: <strong>{{ g.user.rol_nombre }}</strong>
+            {% if g.sucursal_activa %} &middot; {{ g.sucursal_activa.nombre }}{% endif %}
+        </p>
     </div>
     <div class="action-group">
         <a href="{{ url_for('pos.index') }}" class="btn btn-primary">Punto de venta</a>
-        <a href="{{ url_for('pos.turnos') }}" class="btn btn-outline">Turnos / Corte</a>
-        <a href="{{ url_for('catalogo.listar') }}" class="btn btn-outline">Catálogo</a>
         <a href="{{ url_for('inventario.alertas') }}" class="btn btn-outline">Alertas</a>
-        {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE', 'FARMACEUTICO'] %}
-        <a href="{{ url_for('recetas.controlados') }}" class="btn btn-outline">Controlados</a>
+        {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
+        <a href="{{ url_for('reportes.index') }}" class="btn btn-outline">Reportes</a>
         {% endif %}
         {% if g.user.es_rol_matriz or g.user.acceso_todas_sucursales %}
         <a href="{{ url_for('sucursales.seleccionar') }}" class="btn btn-outline">Cambiar sucursal</a>
@@ -22,93 +32,270 @@
     </div>
 </section>
 
-<div class="info-grid">
-    <article class="card">
-        <h2 class="card-title">Usuario autenticado</h2>
-        <dl class="detail-list">
-            <div class="detail-row">
-                <dt>Nombre completo</dt>
-                <dd>{{ g.user.nombre_completo }}</dd>
-            </div>
-            <div class="detail-row">
-                <dt>Usuario</dt>
-                <dd><code>{{ g.user.username }}</code></dd>
-            </div>
-            <div class="detail-row">
-                <dt>Correo electrónico</dt>
-                <dd>{{ g.user.email }}</dd>
-            </div>
-            <div class="detail-row">
-                <dt>Rol asignado</dt>
-                <dd>
-                    <span class="badge badge-primary">{{ g.user.rol_nombre }}</span>
-                    <span class="muted-code">{{ g.user.rol_clave }}</span>
-                </dd>
-            </div>
-            <div class="detail-row">
-                <dt>Alcance de sucursales</dt>
-                <dd>
-                    {% if g.user.acceso_todas_sucursales %}
-                    <span class="badge badge-success">Todas las sucursales (Global)</span>
-                    {% else %}
-                    <span class="badge badge-neutral">Sucursal asignada (Fija en servidor)</span>
-                    {% endif %}
-                </dd>
-            </div>
-            {% if g.user.cedula_profesional %}
-            <div class="detail-row">
-                <dt>Cédula profesional</dt>
-                <dd>{{ g.user.cedula_profesional }}</dd>
-            </div>
-            {% endif %}
-            <div class="detail-row">
-                <dt>Último acceso</dt>
-                <dd>{{ g.user.ultimo_acceso.strftime('%d/%m/%Y %H:%M:%S') if g.user.ultimo_acceso else 'Primer acceso' }}</dd>
-            </div>
-        </dl>
-    </article>
-
-    <article class="card">
-        <h2 class="card-title">Sucursal activa</h2>
-        {% if g.sucursal_activa %}
-        <dl class="detail-list">
-            <div class="detail-row">
-                <dt>Clave</dt>
-                <dd>
-                    <code>{{ g.sucursal_activa.clave }}</code>
-                    {% if g.sucursal_activa.es_matriz %}
-                    <span class="badge badge-primary">Matriz</span>
-                    {% endif %}
-                </dd>
-            </div>
-            <div class="detail-row">
-                <dt>Nombre</dt>
-                <dd>{{ g.sucursal_activa.nombre }}</dd>
-            </div>
-            <div class="detail-row">
-                <dt>Dirección</dt>
-                <dd>{{ g.sucursal_activa.direccion }}</dd>
-            </div>
-            <div class="detail-row">
-                <dt>Teléfono</dt>
-                <dd>{{ g.sucursal_activa.telefono }}</dd>
-            </div>
-            <div class="detail-row">
-                <dt>Responsable sanitario</dt>
-                <dd>{{ g.sucursal_activa.responsable_sanitario }}</dd>
-            </div>
-            <div class="detail-row">
-                <dt>Cédula del responsable</dt>
-                <dd>{{ g.sucursal_activa.cedula_responsable }}</dd>
-            </div>
-            <div class="detail-row">
-                <dt>Aviso de funcionamiento</dt>
-                <dd><code>{{ g.sucursal_activa.aviso_funcionamiento }}</code></dd>
-            </div>
-        </dl>
-        {% else %}
-        <p class="empty-state">No hay una sucursal activa asignada para esta sesión.</p>
-        {% endif %}
-    </article>
+{% if datos %}
+<div class="kpi-grid">
+    <div class="card kpi-card kpi-primary">
+        <span class="kpi-label">Ventas de hoy</span>
+        <strong class="kpi-value mono">${{ "%.2f"|format(datos.kpis.ventas_hoy_monto) }}</strong>
+        <span class="cell-sub">{{ datos.kpis.ventas_hoy_conteo }} ticket(s)</span>
+    </div>
+    <div class="card kpi-card kpi-primary">
+        <span class="kpi-label">Ticket promedio hoy</span>
+        <strong class="kpi-value mono">${{ "%.2f"|format(datos.kpis.ticket_promedio_hoy) }}</strong>
+    </div>
+    <div class="card kpi-card kpi-warning">
+        <span class="kpi-label">Alertas stock bajo</span>
+        <strong class="kpi-value mono">{{ datos.kpis.total_stock_bajo }}</strong>
+    </div>
+    <div class="card kpi-card kpi-danger">
+        <span class="kpi-label">Caducidades (&le;90d)</span>
+        <strong class="kpi-value mono">{{ datos.kpis.total_caducidad }}</strong>
+    </div>
+    <div class="card kpi-card {{ 'kpi-danger' if datos.kpis.total_creditos_vencidos > 0 else '' }}">
+        <span class="kpi-label">Créditos vencidos</span>
+        <strong class="kpi-value mono">{{ datos.kpis.total_creditos_vencidos }}</strong>
+    </div>
 </div>
+
+{% if datos.es_directivo and datos.comparativa_sucursales %}
+<section class="section-spacer">
+    <div class="page-header" style="margin-bottom:0.75rem;">
+        <h2 class="section-heading" style="margin:0;">Comparativa entre sucursales (últimos {{ datos.dias_grafica }} días)</h2>
+        <div class="action-group">
+            <a href="{{ url_for('auth.dashboard', dias=7) }}" class="btn btn-sm {{ 'btn-primary' if datos.dias_grafica == 7 else 'btn-outline' }}">7 días</a>
+            <a href="{{ url_for('auth.dashboard', dias=30) }}" class="btn btn-sm {{ 'btn-primary' if datos.dias_grafica == 30 else 'btn-outline' }}">30 días</a>
+        </div>
+    </div>
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Sucursal</th>
+                        <th class="num">Tickets</th>
+                        <th class="num">Ventas periodo</th>
+                        <th class="num">Utilidad bruta</th>
+                        <th class="num">Ticket promedio</th>
+                        <th class="num">Mermas / Cad.</th>
+                        <th class="num">Por caducar</th>
+                        <th class="num">Crédito por cobrar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in datos.comparativa_sucursales %}
+                    <tr class="{{ 'row-active-branch' if s.sucursal_id == g.sucursal_activa_id else '' }}">
+                        <td>
+                            <strong class="mono">{{ s.sucursal_clave }}</strong> &middot; {{ s.sucursal_nombre }}
+                            {% if s.sucursal_id == g.sucursal_activa_id %}
+                            <span class="badge badge-primary">Activa</span>
+                            {% endif %}
+                        </td>
+                        <td class="num mono">{{ s.tickets }}</td>
+                        <td class="num mono"><strong>${{ "%.2f"|format(s.ventas_total) }}</strong></td>
+                        <td class="num mono">${{ "%.2f"|format(s.utilidad_bruta) }}</td>
+                        <td class="num mono">${{ "%.2f"|format(s.ticket_promedio) }}</td>
+                        <td class="num mono">${{ "%.2f"|format(s.mermas_monto) }}</td>
+                        <td class="num">
+                            <span class="badge {{ 'badge-danger' if s.productos_por_caducar > 0 else 'badge-success' }}">
+                                {{ s.productos_por_caducar }}
+                            </span>
+                        </td>
+                        <td class="num mono">${{ "%.2f"|format(s.credito_por_cobrar) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% if datos.puede_ver_graficas %}
+<section class="section-spacer">
+    <div class="info-grid">
+        <article class="card">
+            <div class="page-header" style="margin-bottom:0.75rem;">
+                <h2 class="card-title" style="margin:0; border:none; padding:0;">Ventas últimos {{ datos.dias_grafica }} días</h2>
+                {% if not datos.es_directivo %}
+                <div class="action-group">
+                    <a href="{{ url_for('auth.dashboard', dias=7) }}" class="btn btn-sm {{ 'btn-primary' if datos.dias_grafica == 7 else 'btn-outline' }}">7d</a>
+                    <a href="{{ url_for('auth.dashboard', dias=30) }}" class="btn btn-sm {{ 'btn-primary' if datos.dias_grafica == 30 else 'btn-outline' }}">30d</a>
+                </div>
+                {% endif %}
+            </div>
+            <div class="chart-box">
+                <canvas id="chart-ventas-dias"></canvas>
+            </div>
+        </article>
+
+        <article class="card">
+            <h2 class="card-title">Top 5 productos más vendidos ({{ datos.dias_grafica }} días)</h2>
+            <div class="chart-box">
+                <canvas id="chart-top5-productos"></canvas>
+            </div>
+        </article>
+    </div>
+</section>
+{% endif %}
+
+<section class="section-spacer">
+    <div class="info-grid">
+        <article class="card table-card">
+            <div class="table-card-header">
+                <h2>Alertas de stock bajo</h2>
+                <a href="{{ url_for('inventario.alertas') }}" class="btn btn-outline btn-sm">Ver todas</a>
+            </div>
+            {% if datos.alertas_stock_bajo %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Suc.</th>
+                            <th>Producto</th>
+                            <th class="num">Stock</th>
+                            <th class="num">Mín.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in datos.alertas_stock_bajo %}
+                        <tr>
+                            <td><span class="badge badge-neutral">{{ a.sucursal_clave }}</span></td>
+                            <td>
+                                <a href="{{ url_for('catalogo.detalle', producto_id=a.producto_id) }}">{{ a.nombre_comercial }}</a>
+                            </td>
+                            <td class="num"><span class="badge {{ 'badge-danger' if a.stock_disponible == 0 else 'badge-warning' }}">{{ a.stock_disponible }}</span></td>
+                            <td class="num mono">{{ a.stock_minimo }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-block"><p class="empty-state">Sin alertas de stock bajo.</p></div>
+            {% endif %}
+        </article>
+
+        <article class="card table-card">
+            <div class="table-card-header">
+                <h2>Alertas de caducidad</h2>
+                <a href="{{ url_for('inventario.alertas') }}" class="btn btn-outline btn-sm">Ver todas</a>
+            </div>
+            {% if datos.alertas_caducidad %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Suc.</th>
+                            <th>Producto / Lote</th>
+                            <th class="num">Días</th>
+                            <th>Nivel</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in datos.alertas_caducidad %}
+                        <tr>
+                            <td><span class="badge badge-neutral">{{ c.sucursal_clave }}</span></td>
+                            <td>
+                                <strong>{{ c.nombre_comercial }}</strong>
+                                <div class="cell-sub mono">{{ c.numero_lote }} ({{ c.cantidad_actual }} uds)</div>
+                            </td>
+                            <td class="num mono">{{ c.dias_restantes }}</td>
+                            <td>
+                                <span class="badge {{ 'badge-danger' if c.nivel_alerta in ['CADUCADO', '30_DIAS'] else 'badge-warning' }}">
+                                    {{ c.nivel_alerta }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-block"><p class="empty-state">Sin alertas de caducidad.</p></div>
+            {% endif %}
+        </article>
+    </div>
+</section>
+
+<section class="section-spacer">
+    <div class="info-grid">
+        <article class="card table-card">
+            <div class="table-card-header">
+                <h2>Top 10 productos más vendidos ({{ datos.dias_grafica }} días)</h2>
+            </div>
+            {% if datos.top_10_productos %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th class="num">Unidades</th>
+                            <th class="num">Venta total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in datos.top_10_productos %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('catalogo.detalle', producto_id=p.producto_id) }}"><strong>{{ p.nombre_comercial }}</strong></a>
+                                <div class="cell-sub">{{ p.sustancia_activa }}</div>
+                            </td>
+                            <td class="num mono"><strong>{{ p.unidades }}</strong></td>
+                            <td class="num mono">${{ "%.2f"|format(p.total_vendido) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-block"><p class="empty-state">Sin ventas detalladas en los últimos {{ datos.dias_grafica }} días.</p></div>
+            {% endif %}
+        </article>
+
+        <article class="card table-card">
+            <div class="table-card-header">
+                <h2>Créditos vencidos</h2>
+                <a href="{{ url_for('clientes.listar', solo_credito=1) }}" class="btn btn-outline btn-sm">Ver clientes</a>
+            </div>
+            {% if datos.creditos_vencidos %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Suc.</th>
+                            <th>Cliente / Folio</th>
+                            <th class="num">Saldo</th>
+                            <th class="num">Vencido</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cv in datos.creditos_vencidos %}
+                        <tr>
+                            <td><span class="badge badge-neutral">{{ cv.sucursal_clave }}</span></td>
+                            <td>
+                                <a href="{{ url_for('clientes.detalle', cliente_id=cv.cliente_id) }}"><strong>{{ cv.nombre_completo }}</strong></a>
+                                <div class="cell-sub mono">{{ cv.folio }} &middot; Venció {{ cv.fecha_vencimiento_credito }}</div>
+                            </td>
+                            <td class="num mono"><strong>${{ "%.2f"|format(cv.saldo_actual) }}</strong></td>
+                            <td class="num"><span class="badge badge-danger">{{ cv.dias_vencidos }}d</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-block"><p class="empty-state">Sin créditos vencidos en el alcance actual.</p></div>
+            {% endif %}
+        </article>
+    </div>
+</section>
+
+{% if datos.puede_ver_graficas %}
+<script id="dashboard-chart-data" type="application/json">
+{{ {"ventas": datos.chart_ventas, "top5": datos.chart_top5} | tojson }}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard_charts.js') }}"></script>
+{% endif %}
+{% endif %}
 {% endblock %}

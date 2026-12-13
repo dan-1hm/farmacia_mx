@@ -86,6 +86,12 @@
                     Traspasos
                 </a>
                 {% endif %}
+                {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL', 'GERENTE'] %}
+                <a href="{{ url_for('reportes.index') }}"
+                   class="nav-link {% if request.endpoint and request.endpoint.startswith('reportes.') %}active{% endif %}">
+                    Reportes
+                </a>
+                {% endif %}
                 {% if g.user.rol_clave in ['DUENO', 'ADMIN_GENERAL'] %}
                 <a href="{{ url_for('sucursales.listar') }}"
                    class="nav-link {% if request.endpoint and request.endpoint.startswith('sucursales.') and request.endpoint != 'sucursales.seleccionar' %}active{% endif %}">

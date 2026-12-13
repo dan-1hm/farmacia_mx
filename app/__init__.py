@@ -122,6 +122,7 @@ def create_app(config_object=None):
     from app.inventario import inventario_bp
     from app.pos import pos_bp
     from app.recetas import recetas_bp
+    from app.reportes import reportes_bp
     from app.sucursales import sucursales_bp
     from app.traspasos import traspasos_bp
 
@@ -134,6 +135,7 @@ def create_app(config_object=None):
     app.register_blueprint(clientes_bp)
     app.register_blueprint(compras_bp)
     app.register_blueprint(traspasos_bp)
+    app.register_blueprint(reportes_bp)
 
     @app.cli.command("seed-passwords")
     def seed_passwords_command():

@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Reportes | Farmacia Salud MX{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Análisis y exportación &middot; {{ etiqueta_sucursales }}</p>
+        <h1>{{ reporte.titulo }}</h1>
+        <p class="page-subtitle">Periodo: <span class="mono">{{ fecha_inicio }}</span> a <span class="mono">{{ fecha_fin }}</span></p>
+    </div>
+    <div class="action-group">
+        {% set export_params = {'fecha_inicio': fecha_inicio.isoformat(), 'fecha_fin': fecha_fin.isoformat()} %}
+        {% if es_matriz and not todas_seleccionadas %}
+            {% set qs_suc = '&sucursal_id=' ~ (sucursal_ids | join('&sucursal_id=')) %}
+        {% else %}
+            {% set qs_suc = '' %}
+        {% endif %}
+        <a href="{{ url_for('reportes.exportar', tipo=reporte.tipo, formato='csv', **export_params) }}{{ qs_suc }}" class="btn btn-outline btn-sm">Exportar CSV</a>
+        <a href="{{ url_for('reportes.exportar', tipo=reporte.tipo, formato='xlsx', **export_params) }}{{ qs_suc }}" class="btn btn-outline btn-sm">Exportar Excel (.xlsx)</a>
+        <a href="{{ url_for('reportes.exportar', tipo=reporte.tipo, formato='pdf', **export_params) }}{{ qs_suc }}" class="btn btn-primary btn-sm">Exportar PDF</a>
+    </div>
+</section>
+
+<div class="action-group section-bottom-spacer">
+    {% for clave, nombre in reportes_disponibles %}
+    <a
+        href="{{ url_for('reportes.index', tipo=clave, fecha_inicio=fecha_inicio.isoformat(), fecha_fin=fecha_fin.isoformat()) }}{{ qs_suc }}"
+        class="btn btn-sm {{ 'btn-primary' if reporte.tipo == clave else 'btn-outline' }}"
+    >
+        {{ nombre }}
+    </a>
+    {% endfor %}
+</div>
+
+<form method="GET" action="{{ url_for('reportes.index') }}" class="filter-bar card">
+    <input type="hidden" name="tipo" value="{{ reporte.tipo }}">
+
+    <div class="filter-group filter-date">
+        <label for="rep-ini">Fecha inicio</label>
+        <input type="date" id="rep-ini" name="fecha_inicio" value="{{ fecha_inicio.isoformat() }}">
+    </div>
+
+    <div class="filter-group filter-date">
+        <label for="rep-fin">Fecha fin</label>
+        <input type="date" id="rep-fin" name="fecha_fin" value="{{ fecha_fin.isoformat() }}">
+    </div>
+
+    {% if es_matriz and sucursales_todas %}
+    <div class="filter-group" style="max-width:none;">
+        <label>Sucursales (vacío = todas)</label>
+        <div class="branch-checkbox-list">
+            {% for s in sucursales_todas %}
+            <label class="checkbox-label">
+                <input
+                    type="checkbox"
+                    name="sucursal_id"
+                    value="{{ s.id }}"
+                    {% if s.id in sucursal_ids %}checked{% endif %}
+                >
+                <span class="mono">{{ s.clave }}</span>
+            </label>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Aplicar filtros</button>
+        <a href="{{ url_for('reportes.index', tipo=reporte.tipo) }}" class="btn btn-outline btn-sm">Restablecer</a>
+    </div>
+</form>
+
+{% if reporte.resumen %}
+<div class="kpi-grid">
+    {% for clave, val in reporte.resumen.items() %}
+    <div class="card kpi-card kpi-primary">
+        <span class="kpi-label">{{ clave.replace('_', ' ') }}</span>
+        <strong class="kpi-value mono">
+            {% if 'pct' in clave %}
+            {{ "%.2f"|format(val|float) }}%
+            {% elif 'total' in clave and clave != 'total_traspasos' or 'utilidad' in clave or 'ingresos' in clave or 'costo' in clave or 'saldo' in clave or 'monto' in clave %}
+            ${{ "%.2f"|format(val|float) }}
+            {% else %}
+            {{ val }}
+            {% endif %}
+        </strong>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<section class="card table-card">
+    {% if reporte.filas %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    {% for col in reporte.columnas %}
+                    <th>{{ col }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for fila in reporte.filas %}
+                <tr>
+                    {% for celda in fila %}
+                    <td class="{{ 'mono num' if celda is number else '' }}">
+                        {% if celda is float %}
+                        {{ "%.2f"|format(celda) }}
+                        {% else %}
+                        {{ celda }}
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-block">
+        <p class="empty-state">No existen registros para el reporte y periodo seleccionados.</p>
+    </div>
+    {% endif %}
+</section>
+
+{% if reporte.tipo == 'traspasos' and reporte.extra.diferencias %}
+<section class="section-spacer">
+    <h2 class="section-heading">Detalle de partidas con diferencia (CON_DIFERENCIA)</h2>
+    <div class="card table-card">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Folio</th>
+                        <th>Ruta</th>
+                        <th>Producto / Lote</th>
+                        <th class="num">Enviadas</th>
+                        <th class="num">Recibidas</th>
+                        <th class="num">Diferencia</th>
+                        <th>Motivo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in reporte.extra.diferencias %}
+                    <tr>
+                        <td class="mono nowrap"><strong>{{ d.folio }}</strong></td>
+                        <td class="nowrap">{{ d.origen_clave }} &rarr; {{ d.destino_clave }}</td>
+                        <td>
+                            <strong>{{ d.nombre_comercial }}</strong>
+                            <div class="cell-sub mono">{{ d.numero_lote or '-' }}</div>
+                        </td>
+                        <td class="num mono">{{ d.cantidad_enviada }}</td>
+                        <td class="num mono">{{ d.cantidad_recibida }}</td>
+                        <td class="num mono"><span class="badge badge-danger">{{ d.diferencia }}</span></td>
+                        <td>{{ d.motivo_diferencia or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

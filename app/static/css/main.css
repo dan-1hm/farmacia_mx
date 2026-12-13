@@ -680,6 +680,19 @@ code,
     gap: 1.25rem;
 }
 
+.chart-box {
+    position: relative;
+    height: 260px;
+    width: 100%;
+}
+
+.branch-checkbox-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.35rem 0;
+}
+
 /* Ticket imprimible */
 .ticket-sheet {
     max-width: 420px;
